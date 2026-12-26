@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#1d4ed8">
-  <title>ระบบจัดการสต๊อกและขายหน้าร้าน (POS) — พร้อมฐานข้อมูล</title>
+  <title>ระบบจัดการสต๊อก ขายหน้าร้าน (POS) &amp; เงินทอน</title>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js" defer></script>
   <style>
@@ -204,7 +204,20 @@
 
     @media (min-width: 900px) {
       .grid-2 {
-        grid-template-columns: 390px 1fr;
+        grid-template-columns: 410px 1fr;
+        align-items: start;
+      }
+    }
+
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+    }
+
+    @media (min-width: 900px) {
+      .grid-equal {
+        grid-template-columns: 1fr 1fr;
         align-items: start;
       }
     }
@@ -244,6 +257,7 @@
     }
 
     .kpi-value.profit { color: var(--success); }
+    .kpi-value.brand { color: var(--brand); }
 
     .form-group { margin-bottom: var(--space-4); }
 
@@ -297,7 +311,7 @@
     }
 
     .input-group > input,
-    .input-group > select { flex: 1; min-width: 140px; }
+    .input-group > select { flex: 1; min-width: 120px; }
 
     .btn {
       font: inherit;
@@ -342,6 +356,13 @@
       color: #ffffff;
     }
     .btn-success:hover:not(:disabled) { background: #065f46; }
+
+    .btn-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #fde68a;
+    }
+    .btn-warn:hover:not(:disabled) { background: #fef3c7; }
 
     .btn-danger-ghost {
       background: transparent;
@@ -520,13 +541,14 @@
     .modal {
       background: var(--surface);
       border-radius: var(--radius);
-      max-width: 640px;
+      max-width: 660px;
       width: 100%;
       max-height: 92vh;
       overflow-y: auto;
       padding: var(--space-6);
       box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
     }
+    .modal.modal-wide { max-width: 960px; }
 
     .modal-header {
       display: flex;
@@ -580,6 +602,14 @@
       border-radius: var(--radius-sm);
       padding: var(--space-3);
       margin-bottom: var(--space-4);
+    }
+
+    .twin-item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3);
+      margin-bottom: var(--space-3);
     }
 
     .held-box {
@@ -705,6 +735,85 @@
     }
     .checkbox-row input { width: auto; }
 
+    /* Denomination counter grid */
+    .denom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+      margin-bottom: var(--space-4);
+    }
+    .denom-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+    .denom-item label {
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .denom-item input {
+      padding: 6px 8px;
+      text-align: right;
+    }
+
+    /* Printable Barcode Keycards */
+    .keycards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px;
+    }
+    .keycard {
+      position: relative;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 12px 10px 10px;
+      background: #ffffff;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .keycard-hole {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid #64748b;
+      background: #f8fafc;
+    }
+    .keycard-name {
+      font-weight: 700;
+      font-size: 13px;
+      margin: 4px 12px 2px;
+      line-height: 1.3;
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .keycard-price {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+    .keycard-barcode svg {
+      max-width: 100%;
+      height: 44px;
+      display: block;
+      margin: 0 auto;
+    }
+    .keycard-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--ink);
+      margin-top: 3px;
+      word-break: break-all;
+    }
+
     @media (max-width: 640px) {
       .btn, input[type="text"], input[type="password"], input[type="url"], input[type="number"], input[type="date"], input[type="month"], select {
         min-height: 42px;
@@ -722,45 +831,68 @@
     }
 
     @media print {
-      body > *:not(#bill-modal) { display: none !important; }
-      #bill-modal {
+      body.printing-bill > *:not(#bill-modal) { display: none !important; }
+      body.printing-bill #bill-modal {
         position: static !important;
         background: none !important;
         padding: 0 !important;
         display: block !important;
       }
-      #bill-modal .modal {
+      body.printing-bill #bill-modal .modal {
         box-shadow: none !important;
         max-width: none !important;
         max-height: none !important;
         padding: 0 !important;
         border: none !important;
       }
-      #bill-modal .modal-header,
-      #bill-modal .receipt-controls,
-      #bill-modal .owner-only-box,
-      #bill-modal #copy-bill-msg {
+      body.printing-bill #bill-modal .modal-header,
+      body.printing-bill #bill-modal .receipt-controls,
+      body.printing-bill #bill-modal .owner-only-box,
+      body.printing-bill #bill-modal #copy-bill-msg {
         display: none !important;
       }
-      #bill-modal .receipt-preview {
+      body.printing-bill #bill-modal .receipt-preview {
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
       }
-      #bill-modal .receipt-preview.size-58mm { width: 58mm !important; max-width: 58mm !important; }
-      #bill-modal .receipt-preview.size-80mm { width: 80mm !important; max-width: 80mm !important; }
-      #bill-modal .receipt-preview.size-a5 { width: 148mm !important; max-width: 148mm !important; }
-      #bill-modal .receipt-preview.size-a4 { width: 100% !important; max-width: 100% !important; }
+      body.printing-bill #bill-modal .receipt-preview.size-58mm { width: 58mm !important; max-width: 58mm !important; }
+      body.printing-bill #bill-modal .receipt-preview.size-80mm { width: 80mm !important; max-width: 80mm !important; }
+      body.printing-bill #bill-modal .receipt-preview.size-a5 { width: 148mm !important; max-width: 148mm !important; }
+      body.printing-bill #bill-modal .receipt-preview.size-a4 { width: 100% !important; max-width: 100% !important; }
+
+      body.printing-cards > *:not(#keycards-modal) { display: none !important; }
+      body.printing-cards #keycards-modal {
+        position: static !important;
+        background: none !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      body.printing-cards #keycards-modal .modal {
+        box-shadow: none !important;
+        max-width: none !important;
+        max-height: none !important;
+        padding: 0 !important;
+        border: none !important;
+      }
+      body.printing-cards #keycards-modal .modal-header,
+      body.printing-cards #keycards-modal .keycards-controls {
+        display: none !important;
+      }
+      body.printing-cards .keycards-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 10px !important;
+      }
     }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body>
   <header class="app-header">
     <div class="header-inner">
       <div class="header-top">
         <div>
-          <h1 class="brand-title">ระบบจัดการสต๊อก &amp; ขายหน้าร้าน (POS)</h1>
-          <p class="brand-sub">รับเข้าแพ็ค/ชิ้น สแกนบาร์โค้ดขายออก ตัดสต๊อกอัตโนมัติ บันทึกลงฐานข้อมูลในเครื่อง &amp; ซิงค์ Cloud DB</p>
+          <h1 class="brand-title">ระบบจัดการสต๊อก ขายหน้าร้าน (POS) &amp; เงินทอน</h1>
+          <p class="brand-sub">รับเข้าแพ็ค/ชิ้น/แพ็คคู่ ต้นทุนถัวเฉลี่ย สแกนขายออก จัดการเงินทอน &amp; ซิงค์ฐานข้อมูล Cloud</p>
         </div>
         <div class="header-actions">
           <button type="button" id="db-status-btn" class="db-status-pill" title="คลิกเพื่อตั้งค่าฐานข้อมูล">
@@ -773,6 +905,7 @@
       <nav class="nav-tabs" aria-label="เมนูหลัก">
         <button class="tab-btn active" data-tab="pos">ขายออก (สแกนบาร์โค้ด)</button>
         <button class="tab-btn" data-tab="stock">สต๊อกสินค้า &amp; รับเข้า</button>
+        <button class="tab-btn" data-tab="cash">เงินทอน &amp; ปิดยอด</button>
         <button class="tab-btn" data-tab="ledger">ประวัติเข้า-ออก</button>
         <button class="tab-btn" data-tab="bills">รายการบิลรวมยอด</button>
       </nav>
@@ -790,7 +923,7 @@
 
           <form id="barcode-form" autocomplete="off">
             <div class="form-group">
-              <label for="barcode-input">รหัสบาร์โค้ด (สแกนบาร์โค้ดชิ้น หรือบาร์โค้ดแพ็คถ้าตั้งราคาขายยกแพ็คไว้)</label>
+              <label for="barcode-input">รหัสบาร์โค้ด (สแกนบาร์โค้ดชิ้น, รหัสสร้างเอง หรือบาร์โค้ดแพ็ค)</label>
               <div class="input-group">
                 <input type="text" id="barcode-input" placeholder="สแกนหรือพิมพ์รหัสบาร์โค้ด..." autofocus>
                 <button type="submit" class="btn btn-primary">เพิ่มลงบิล</button>
@@ -870,27 +1003,29 @@
         <div class="card">
           <div class="sub-tabs">
             <button type="button" class="pill-btn active" data-stock-mode="new">เพิ่มสินค้าใหม่</button>
-            <button type="button" class="pill-btn" data-stock-mode="receive">สแกนรับเข้าสินค้าเดิม</button>
+            <button type="button" class="pill-btn" data-stock-mode="receive">รับเข้าสินค้าเดิม (เฉลี่ยทุน)</button>
+            <button type="button" class="pill-btn" data-stock-mode="twin">รับเข้าแพ็คคู่ (แยกขาย)</button>
           </div>
 
-          <!-- Form: New Product -->
+          <!-- Form 1: New Product -->
           <form id="new-product-form">
             <div class="form-group">
               <label for="prod-barcode">รหัสบาร์โค้ดชิ้น / SKU *</label>
               <div class="input-group">
-                <input type="text" id="prod-barcode" required placeholder="เช่น 8850001234567">
+                <input type="text" id="prod-barcode" required placeholder="สแกน หรือกดสร้างรหัสเอง">
+                <button type="button" id="gen-custom-barcode-btn" class="btn btn-secondary btn-sm" title="สร้างรหัสสำหรับสินค้าไม่มีบาร์โค้ด">สุ่มรหัสเอง</button>
                 <button type="button" id="cam-new-piece-btn" class="btn btn-secondary btn-sm">กล้อง</button>
               </div>
             </div>
             <div class="form-group">
               <label for="prod-name">ชื่อสินค้า *</label>
-              <input type="text" id="prod-name" required placeholder="เช่น น้ำดื่ม 600 มล.">
+              <input type="text" id="prod-name" required placeholder="เช่น น้ำดื่ม 600 มล. หรือ ขนมแบ่งถุง">
             </div>
 
             <div class="pack-box">
-              <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">ข้อมูลแพ็ค (ไม่บังคับ — กรณีรับเข้าเป็นแพ็ค)</div>
+              <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">ข้อมูลแพ็ค (ไม่บังคับ — กรณีรับเข้าเป็นแพ็ค/ลัง)</div>
               <div class="form-group">
-                <label for="prod-pack-barcode">รหัสบาร์โค้ดแพ็ค</label>
+                <label for="prod-pack-barcode">รหัสบาร์โค้ดแพ็ค / ลัง</label>
                 <div class="input-group">
                   <input type="text" id="prod-pack-barcode" placeholder="สแกนบาร์โค้ดบนแพ็ค/ลัง">
                   <button type="button" id="cam-new-pack-btn" class="btn btn-secondary btn-sm">กล้อง</button>
@@ -906,7 +1041,6 @@
                   <input type="number" id="prod-pack-price" min="0" step="0.01" placeholder="เว้นว่างถ้าไม่ขายแพ็ค">
                 </div>
               </div>
-              <div class="hint-text">หากใส่ "ราคาขายยกแพ็ค" จะสแกนบาร์โค้ดแพ็คเพื่อขายยกแพ็คในราคาพิเศษได้</div>
             </div>
 
             <div class="form-row">
@@ -914,11 +1048,12 @@
                 <label for="prod-cost-mode">วิธีกรอกราคาทุน</label>
                 <select id="prod-cost-mode">
                   <option value="unit">ทุนต่อชิ้น (฿)</option>
-                  <option value="pack">ทุนต่อแพ็ค (หารเป็นชิ้นให้อัตโนมัติ)</option>
+                  <option value="pack">ทุนต่อแพ็ค (฿)</option>
+                  <option value="total">ยอดจ่ายจริงรวมทั้งหมด (฿)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label for="prod-cost">ราคาทุน (฿) *</label>
+                <label for="prod-cost">จำนวนเงินต้นทุน (฿) *</label>
                 <input type="number" id="prod-cost" min="0" step="0.01" required placeholder="0.00">
                 <div id="prod-unit-cost-preview" class="hint-text"></div>
               </div>
@@ -945,7 +1080,7 @@
             <div id="new-prod-msg" class="msg-inline" role="status"></div>
           </form>
 
-          <!-- Form: Receive Stock -->
+          <!-- Form 2: Receive Stock (with Moving Average Cost) -->
           <form id="receive-stock-form" style="display: none;" autocomplete="off">
             <div class="form-group">
               <label for="recv-scan">สแกนบาร์โค้ดเพื่อรับเข้า (รองรับทั้งบาร์โค้ดแพ็คและชิ้น)</label>
@@ -980,35 +1115,222 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label for="recv-cost" id="recv-cost-label">ทุนต่อชิ้นรอบนี้ (฿)</label>
+                <label for="recv-cost-mode">วิธีกรอกทุนรอบนี้</label>
+                <select id="recv-cost-mode">
+                  <option value="unit">ทุนต่อชิ้น (฿)</option>
+                  <option value="pack">ทุนต่อแพ็ค (฿)</option>
+                  <option value="total">ยอดจ่ายจริงรวมทั้งหมด (฿)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="recv-cost">ต้นทุนรอบนี้ (฿)</label>
                 <input type="number" id="recv-cost" min="0" step="0.01" placeholder="เว้นว่าง = ใช้ทุนเดิม">
               </div>
+            </div>
+            <div id="recv-avg-preview" class="hint-text" style="margin-top: -10px; margin-bottom: 12px; color: var(--brand); font-weight: 600;"></div>
+
+            <div class="form-row">
               <div class="form-group">
                 <label for="recv-price">ปรับราคาขายต่อชิ้น (฿)</label>
                 <input type="number" id="recv-price" min="0" step="0.01" placeholder="เว้นว่าง = ราคาเดิม">
               </div>
+              <div class="form-group">
+                <label for="recv-note">หมายเหตุ</label>
+                <input type="text" id="recv-note" placeholder="เช่น ซื้อออนไลน์/ยกลัง">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">ยืนยันรับเข้าสต๊อก (คำนวณทุนเฉลี่ย)</button>
+            <div id="recv-msg" class="msg-inline" role="status"></div>
+          </form>
+
+          <!-- Form 3: Twin Pack / Bundle Split -->
+          <form id="twin-pack-form" style="display: none;" autocomplete="off">
+            <div class="pack-box">
+              <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">ข้อมูลถุงแพ็คคู่ / แพ็ครวมที่ซื้อมา</div>
+              <div class="form-group">
+                <label for="twin-pack-barcode">บาร์โค้ดบนถุงแพ็คคู่ (ใช้อ้างอิงสร้างรหัสย่อย -1, -2) *</label>
+                <div class="input-group">
+                  <input type="text" id="twin-pack-barcode" required placeholder="สแกนบาร์โค้ดบนถุงแพ็คคู่...">
+                  <button type="button" id="cam-twin-pack-btn" class="btn btn-secondary btn-sm">กล้อง</button>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="twin-pack-qty">จำนวนถุงแพ็คที่รับเข้า *</label>
+                  <input type="number" id="twin-pack-qty" min="1" step="1" required value="1">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="twin-pack-cost">ต้นทุนรวมที่จ่ายทั้งหมด (฿) *</label>
+                  <input type="number" id="twin-pack-cost" min="0" step="0.01" required placeholder="เช่น 110">
+                </div>
+              </div>
+              <div class="hint-text">ระบบจะปันส่วนต้นทุนให้สินค้าแต่ละชิ้นตามสัดส่วนราคาขายอัตโนมัติ</div>
             </div>
 
-            <div class="form-group">
-              <label for="recv-note">หมายเหตุ (ถ้ามี)</label>
-              <input type="text" id="recv-note" placeholder="เช่น รับของจากซัพพลายเออร์รอบเช้า">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <strong style="font-size: 13px;">รายการสินค้าที่แยกขายใน 1 แพ็ค</strong>
+              <button type="button" id="twin-gen-codes-btn" class="btn btn-secondary btn-sm">สร้างรหัสย่อย (-1, -2)</button>
             </div>
-            <button type="submit" class="btn btn-primary btn-block">ยืนยันรับเข้าสต๊อก</button>
-            <div id="recv-msg" class="msg-inline" role="status"></div>
+
+            <div id="twin-items-container"></div>
+
+            <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+              <button type="button" id="twin-add-row-btn" class="btn btn-secondary btn-sm">+ เพิ่มชิ้นในแพ็ค</button>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">รับเข้าแยกชิ้นลงสต๊อก</button>
+            <div id="twin-msg" class="msg-inline" role="status"></div>
           </form>
         </div>
 
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">รายการสินค้าคงเหลือ</h2>
-            <input type="text" id="stock-search" placeholder="ค้นหาชื่อหรือบาร์โค้ด..." style="max-width: 240px;">
+            <div class="filter-bar">
+              <button type="button" id="open-keycards-btn" class="btn btn-secondary btn-sm">พิมพ์การ์ดบาร์โค้ด (ร้อยห่วง)</button>
+              <input type="text" id="stock-search" placeholder="ค้นหาชื่อหรือบาร์โค้ด..." style="max-width: 210px;">
+            </div>
           </div>
           <div id="stock-table-area"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: LEDGER -->
+    <!-- TAB 3: CASH FLOAT & DAILY RECONCILIATION -->
+    <section id="tab-cash" class="tab-panel">
+      <div class="summary-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">เงินทอนยกมา (Float ปัจจุบัน)</div>
+          <div class="kpi-value" id="cash-kpi-float">฿0.00</div>
+          <div class="kpi-sub" id="cash-kpi-reserve">เงินสำรองแตกแบงก์: ยังไม่ระบุ</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">ขายเงินสด (ตั้งแต่ปิดรอบล่าสุด)</div>
+          <div class="kpi-value brand" id="cash-kpi-sales">+฿0.00</div>
+          <div class="kpi-sub" id="cash-kpi-since">นับตั้งแต่เริ่มต้น</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">เติมเข้า / หยิบจ่ายค่าของ</div>
+          <div class="kpi-value" id="cash-kpi-inout">฿0.00</div>
+          <div class="kpi-sub" id="cash-kpi-inout-detail">เติม +฿0.00 | จ่าย -฿0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">เงินสดที่ควรมีในเก๊ะตอนนี้</div>
+          <div class="kpi-value profit" id="cash-kpi-expected">฿0.00</div>
+          <div class="kpi-sub">ยอดขายโอนไม่รวมในเก๊ะเงินสด</div>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+          <!-- Card: Set Standard Float / Reserve -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">1. ตั้งค่ายอดเงินทอนตั้งต้น &amp; เงินสำรอง</h2>
+            </div>
+            <form id="cash-float-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cash-float-input">เงินทอนในเก๊ะตอนนี้ (฿)</label>
+                  <input type="number" id="cash-float-input" min="0" step="any" placeholder="เช่น 1000">
+                </div>
+                <div class="form-group">
+                  <label for="cash-reserve-input">โน้ตเงินสำรองแตกแบงก์พัน (แยกต่างหาก)</label>
+                  <input type="text" id="cash-reserve-input" placeholder="เช่น แบงก์ 100 x 10 ใบ (1,000฿)">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-sm">บันทึกยอดเงินทอนตั้งต้น</button>
+              <div id="cash-float-msg" class="msg-inline" role="status"></div>
+            </form>
+          </div>
+
+          <!-- Card: Quick Cash In / Out -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">2. บันทึกหยิบเงินจ่ายค่าของ / เติมเงินทอน</h2>
+            </div>
+            <p class="hint-text" style="margin-top: 0;">
+              * หากนำแบงก์ใหญ่ไปแลกเป็นเงินย่อยมูลค่าเท่าเดิม ไม่ต้องกดบันทึกในนี้ครับ
+            </p>
+            <form id="cash-move-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cash-move-type">ประเภทรายการ</label>
+                  <select id="cash-move-type">
+                    <option value="out">หยิบเงินสดจ่ายค่าของ (Cash Out)</option>
+                    <option value="in">เติมเงินทอนเข้าเก๊ะ (Cash In)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cash-move-amt">จำนวนเงิน (฿) *</label>
+                  <input type="number" id="cash-move-amt" min="0.01" step="0.01" required placeholder="0.00">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="cash-move-note">หมายเหตุ *</label>
+                <input type="text" id="cash-move-note" required placeholder="เช่น แม่หยิบจ่ายค่าของมาส่ง / เติมเหรียญ 10">
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">บันทึกรายการเงินสด</button>
+              <div id="cash-move-msg" class="msg-inline" role="status"></div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Card: Count & Close Round -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">3. ตรวจนับเงินในเก๊ะ &amp; ปิดรอบ (ทำวันไหนก็ได้ที่ว่าง)</h2>
+          </div>
+
+          <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">ตัวช่วยนับแบงก์ / เหรียญ (กรอกจำนวนใบ/เหรียญ):</div>
+          <div class="denom-grid" id="denom-grid">
+            <div class="denom-item"><label>แบงก์ 1,000 (ใบ)</label><input type="number" min="0" step="1" data-denom="1000" placeholder="0"></div>
+            <div class="denom-item"><label>แบงก์ 500 (ใบ)</label><input type="number" min="0" step="1" data-denom="500" placeholder="0"></div>
+            <div class="denom-item"><label>แบงก์ 100 (ใบ)</label><input type="number" min="0" step="1" data-denom="100" placeholder="0"></div>
+            <div class="denom-item"><label>แบงก์ 50 (ใบ)</label><input type="number" min="0" step="1" data-denom="50" placeholder="0"></div>
+            <div class="denom-item"><label>แบงก์ 20 (ใบ)</label><input type="number" min="0" step="1" data-denom="20" placeholder="0"></div>
+            <div class="denom-item"><label>เหรียญ 10 (เหรียญ)</label><input type="number" min="0" step="1" data-denom="10" placeholder="0"></div>
+            <div class="denom-item"><label>เหรียญ 5 (เหรียญ)</label><input type="number" min="0" step="1" data-denom="5" placeholder="0"></div>
+            <div class="denom-item"><label>เหรียญ 2 (เหรียญ)</label><input type="number" min="0" step="1" data-denom="2" placeholder="0"></div>
+            <div class="denom-item"><label>เหรียญ 1 (เหรียญ)</label><input type="number" min="0" step="1" data-denom="1" placeholder="0"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cash-actual-input">ยอดเงินสดที่นับได้จริงทั้งหมด (฿) *</label>
+              <input type="number" id="cash-actual-input" min="0" step="any" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label for="cash-pull-input">หยิบเงินยอดขายออกจากเก๊ะ (฿)</label>
+              <input type="number" id="cash-pull-input" min="0" step="any" value="0" placeholder="เช่น หยิบแบงก์พันออก 3000">
+            </div>
+          </div>
+
+          <div class="pack-box">
+            <div class="total-row">
+              <span>ส่วนต่างเทียบกับยอดในระบบ</span>
+              <strong id="cash-diff-preview" class="num">฿0.00</strong>
+            </div>
+            <div class="total-row" style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border);">
+              <span>เงินทอนที่จะเหลือคาเก๊ะยกไปรอบถัดไป</span>
+              <strong id="cash-carry-preview" class="num" style="color: var(--brand); font-size: 16px;">฿0.00</strong>
+            </div>
+          </div>
+
+          <button type="button" id="cash-reconcile-btn" class="btn btn-success btn-block">บันทึกการตรวจนับ &amp; ยกยอดเงินทอน</button>
+          <div id="cash-reconcile-msg" class="msg-inline" role="status"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: var(--space-6);">
+        <div class="card-header">
+          <h2 class="card-title">ประวัติเงินทอน, จ่ายค่าของ &amp; ปิดรอบ</h2>
+        </div>
+        <div id="cash-history-area"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LEDGER -->
     <section id="tab-ledger" class="tab-panel">
       <div class="card">
         <div class="card-header">
@@ -1026,21 +1348,24 @@
       </div>
     </section>
 
-    <!-- TAB 4: BILLS SUMMARY -->
+    <!-- TAB 5: BILLS SUMMARY -->
     <section id="tab-bills" class="tab-panel">
       <div class="card" style="margin-bottom: var(--space-6);">
         <div class="card-header" style="margin-bottom: 12px;">
-          <h2 class="card-title">สรุปยอดขาย &amp; รอบบัญชี (หลังร้าน)</h2>
+          <h2 class="card-title">สรุปยอดขาย ต้นทุน &amp; กำไร (รายวัน / รายเดือน)</h2>
           <button type="button" id="export-bills-csv-btn" class="btn btn-secondary btn-sm">ส่งออกบิล CSV (Excel)</button>
         </div>
         <div class="filter-bar">
-          <select id="bills-period-type" style="max-width: 220px;">
-            <option value="all">ทั้งหมดทุกช่วงเวลา</option>
+          <select id="bills-period-type" style="max-width: 230px;">
+            <option value="today">วันนี้ (รายวัน)</option>
+            <option value="day">เลือกดูเฉพาะวันที่...</option>
             <option value="half1">ครึ่งเดือนแรก (วันที่ 1–15)</option>
             <option value="half2">ครึ่งเดือนหลัง (วันที่ 16–สิ้นเดือน)</option>
             <option value="month">ทั้งเดือน</option>
             <option value="custom">กำหนดช่วงวันที่เอง</option>
+            <option value="all">ทั้งหมดทุกช่วงเวลา</option>
           </select>
+          <input type="date" id="bills-day-picker" style="max-width: 165px; display: none;" aria-label="เลือกวันที่">
           <input type="month" id="bills-month-picker" style="max-width: 170px; display: none;">
           <input type="date" id="bills-date-from" style="max-width: 155px; display: none;" aria-label="ตั้งแต่วันที่">
           <input type="date" id="bills-date-to" style="max-width: 155px; display: none;" aria-label="ถึงวันที่">
@@ -1091,7 +1416,7 @@
     </div>
   </div>
 
-  <!-- CUSTOMER PAYMENT & DISPLAY MODAL (Before Checkout) -->
+  <!-- CUSTOMER PAYMENT & DISPLAY MODAL -->
   <div id="pay-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">
     <div class="modal">
       <div class="modal-header">
@@ -1129,7 +1454,7 @@
     </div>
   </div>
 
-  <!-- BILL DETAIL / CUSTOMER RECEIPT MODAL (After Checkout & History) -->
+  <!-- BILL DETAIL / CUSTOMER RECEIPT MODAL -->
   <div id="bill-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bill-modal-title">
     <div class="modal">
       <div class="modal-header">
@@ -1157,6 +1482,27 @@
     </div>
   </div>
 
+  <!-- PRINTABLE BARCODE KEYCARDS MODAL -->
+  <div id="keycards-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="keycards-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="keycards-modal-title" class="modal-title">พิมพ์การ์ดบาร์โค้ดเจาะรูร้อยห่วง</h3>
+        <button type="button" id="close-keycards-btn" class="btn btn-secondary btn-sm">ปิด</button>
+      </div>
+
+      <div class="keycards-controls receipt-controls">
+        <select id="keycards-filter" style="width: auto; min-width: 210px; padding: 6px 10px; font-size: 13px;">
+          <option value="custom">เฉพาะรหัสสร้างเอง / รหัสย่อยแพ็คคู่</option>
+          <option value="all">สินค้าทั้งหมดในสต๊อก</option>
+        </select>
+        <input type="text" id="keycards-search" placeholder="ค้นหาชื่อหรือรหัส..." style="max-width: 210px; padding: 6px 10px;">
+        <button type="button" id="print-keycards-btn" class="btn btn-primary btn-sm">สั่งพิมพ์การ์ด (Print / PDF)</button>
+      </div>
+
+      <div id="keycards-grid-area" class="keycards-grid"></div>
+    </div>
+  </div>
+
   <!-- SETTINGS, CLOUD DB, QR & BACKUP MODAL -->
   <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="modal">
@@ -1176,25 +1522,24 @@
         <div class="pack-box">
           <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 6px;">1. ฐานข้อมูลในเครื่อง (IndexedDB) — เปิดใช้งานอัตโนมัติ</div>
           <p class="hint-text" style="margin: 0;">
-            อัปเกรดจากเดิมให้เก็บข้อมูลใน <strong>IndexedDB</strong> ของเบราว์เซอร์ (รองรับข้อมูลขนาดใหญ่กว่าเดิมและเสถียรกว่า) พร้อมสำรองลง localStorage อัตโนมัติ
-            <br>หมายเหตุ: หากเปิดในหน้าต่างพรีวิวหรือล้างแคชเบราว์เซอร์ ข้อมูลในเครื่องอาจถูกรีเซ็ต แนะนำให้ดาวน์โหลดไฟล์ <code>index.html</code> ไปใช้งาน หรือเชื่อมต่อ Cloud DB ด้านล่างเพื่อให้ข้อมูลอยู่ถาวรข้ามเครื่อง
+            เก็บข้อมูลใน <strong>IndexedDB</strong> ของเบราว์เซอร์ พร้อมสำรองลง localStorage อัตโนมัติ
           </p>
         </div>
 
         <div class="pack-box" style="margin-bottom: 0;">
           <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 6px;">2. เชื่อมต่อฐานข้อมูล Cloud (Supabase PostgreSQL — ฟรี)</div>
           <p class="hint-text" style="margin-top: 0; margin-bottom: 12px;">
-            บันทึกข้อมูลสินค้า บิลขาย และประวัติสต๊อกขึ้นฐานข้อมูล Cloud จริง ข้อมูลไม่หายและเปิดใช้ร่วมกันได้หลายเครื่อง
+            บันทึกข้อมูลสินค้า บิลขาย เงินทอน และประวัติสต๊อกขึ้นฐานข้อมูล Cloud จริง ข้อมูลไม่หายและซิงค์ข้ามเครื่องได้
           </p>
 
           <form id="cloud-db-form">
             <div class="form-group">
               <label for="cloud-url">Supabase Project URL</label>
-              <input type="url" id="cloud-url" placeholder="about:invalid#zPythonSafez">
+              <input type="url" id="cloud-url" placeholder="วาง Supabase Project URL ของคุณที่นี่">
             </div>
             <div class="form-group">
-              <label for="cloud-key">Supabase Anon / Public Key</label>
-              <input type="password" id="cloud-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+              <label for="cloud-key">Supabase Publishable / Anon Key</label>
+              <input type="password" id="cloud-key" placeholder="วาง Publishable Key หรือ Anon Key ที่นี่">
             </div>
             <div class="form-group">
               <label for="cloud-store-id">รหัสชุดข้อมูลร้าน (Store ID)</label>
@@ -1204,7 +1549,7 @@
             <div class="form-group">
               <label class="checkbox-row">
                 <input type="checkbox" id="cloud-auto-sync" checked>
-                ซิงค์ขึ้น Cloud อัตโนมัติทุกครั้งที่ขายหรือแก้สต๊อก
+                ซิงค์ขึ้น Cloud อัตโนมัติทุกครั้งที่ขาย แก้สต๊อก หรือบันทึกเงินทอน
               </label>
             </div>
 
@@ -1226,10 +1571,14 @@
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.pos_store_data TO anon, authenticated;
+
 ALTER TABLE pos_store_data ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow public anon read write" ON pos_store_data;
 CREATE POLICY "Allow public anon read write"
-ON pos_store_data FOR ALL
+ON pos_store_data FOR ALL TO anon, authenticated
 USING (true)
 WITH CHECK (true);</pre>
             <button type="button" id="copy-sql-btn" class="btn btn-secondary btn-sm">คัดลอกคำสั่ง SQL</button>
@@ -1277,7 +1626,7 @@ WITH CHECK (true);</pre>
         <div class="pack-box" style="margin-bottom: 0;">
           <div style="font-weight: 700; margin-bottom: 8px;">สำรอง &amp; ย้ายข้อมูลระหว่างมือถือกับคอมพิวเตอร์</div>
           <p class="hint-text" style="margin-top: 0; margin-bottom: 12px;">
-            บันทึกข้อมูลสินค้า บิลขาย และประวัติสต๊อกทั้งหมดเป็นไฟล์ (.json) เพื่อนำไปเปิดดูบนคอมพิวเตอร์หรือกู้คืนกลับมาได้
+            บันทึกข้อมูลสินค้า บิลขาย เงินทอน และประวัติสต๊อกทั้งหมดเป็นไฟล์ (.json) เพื่อนำไปเปิดดูบนคอมพิวเตอร์หรือกู้คืนกลับมาได้
           </p>
           <div class="form-row">
             <button type="button" id="backup-export-btn" class="btn btn-secondary">สำรองข้อมูล (.json)</button>
@@ -1313,6 +1662,13 @@ WITH CHECK (true);</pre>
           footer: 'ขอบคุณที่อุดหนุน',
           promptpayId: '',
           qrImageDataUrl: ''
+        },
+        cash: {
+          currentFloat: 0,
+          reserveNote: '',
+          lastCheckTime: null,
+          movements: [],
+          reconciliations: []
         }
       };
 
@@ -1323,7 +1679,7 @@ WITH CHECK (true);</pre>
         autoSync: true
       };
 
-      let dbEngineMode = 'memory'; // 'idb' | 'localStorage' | 'memory'
+      let dbEngineMode = 'memory';
       let cloudSyncTimer = null;
 
       const dbStatusDot = document.getElementById('db-status-dot');
@@ -1398,6 +1754,15 @@ WITH CHECK (true);</pre>
           promptpayId: '',
           qrImageDataUrl: ''
         }, state.store || {});
+        state.cash = Object.assign({
+          currentFloat: 0,
+          reserveNote: '',
+          lastCheckTime: null,
+          movements: [],
+          reconciliations: []
+        }, state.cash || {});
+        if (!Array.isArray(state.cash.movements)) state.cash.movements = [];
+        if (!Array.isArray(state.cash.reconciliations)) state.cash.reconciliations = [];
       }
 
       function loadCloudConfig() {
@@ -1455,9 +1820,7 @@ WITH CHECK (true);</pre>
               applyParsedState(remote);
               await persistLocalOnly();
             }
-          } catch (_) {
-            // Keep local data if offline
-          }
+          } catch (_) {}
         }
 
         updateDbBadge();
@@ -1579,6 +1942,50 @@ WITH CHECK (true);</pre>
         el.className = 'msg-inline';
       }
 
+      // Pure-JS Code 128B SVG Generator (100% offline & printable)
+      const C128_PATTERNS = [
+        "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+        "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+        "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+        "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+        "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+        "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+        "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+        "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+        "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+        "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+        "114131","311141","411131","211412","211214","211232","2331112"
+      ];
+
+      function renderCode128Svg(text) {
+        const clean = String(text || '').replace(/[^\x20-\x7E]/g, '');
+        if (!clean) return '';
+        const codes = [104]; // Start B
+        let sum = 104;
+        for (let i = 0; i < clean.length; i++) {
+          const v = clean.charCodeAt(i) - 32;
+          codes.push(v);
+          sum += v * (i + 1);
+        }
+        codes.push(sum % 103);
+        codes.push(106); // Stop
+
+        let x = 4;
+        const rects = [];
+        codes.forEach(c => {
+          const pat = C128_PATTERNS[c] || '';
+          for (let j = 0; j < pat.length; j++) {
+            const w = parseInt(pat[j], 10);
+            if (j % 2 === 0) {
+              rects.push(`<rect x="${x}" y="0" width="${w}" height="44" fill="#0f172a"/>`);
+            }
+            x += w;
+          }
+        });
+        const totalW = x + 4;
+        return `<svg viewBox="0 0 ${totalW} 44" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${rects.join('')}</svg>`;
+      }
+
       // EMVCo PromptPay Payload + CRC16-CCITT
       function crc16ccitt(str) {
         let crc = 0xFFFF;
@@ -1628,32 +2035,62 @@ WITH CHECK (true);</pre>
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // Stock Sub-tabs
+      // Stock Sub-tabs (New, Receive, Twin Pack)
       const stockModeBtns = document.querySelectorAll('[data-stock-mode]');
       const newProdForm = document.getElementById('new-product-form');
       const recvStockForm = document.getElementById('receive-stock-form');
+      const twinPackForm = document.getElementById('twin-pack-form');
 
       stockModeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
           stockModeBtns.forEach(b => b.classList.toggle('active', b === btn));
-          const isNew = btn.dataset.stockMode === 'new';
-          newProdForm.style.display = isNew ? 'block' : 'none';
-          recvStockForm.style.display = isNew ? 'none' : 'block';
+          const mode = btn.dataset.stockMode;
+          newProdForm.style.display = mode === 'new' ? 'block' : 'none';
+          recvStockForm.style.display = mode === 'receive' ? 'block' : 'none';
+          twinPackForm.style.display = mode === 'twin' ? 'block' : 'none';
           clearMsg(document.getElementById('new-prod-msg'));
           clearMsg(document.getElementById('recv-msg'));
-          if (!isNew) {
-            setTimeout(() => document.getElementById('recv-scan').focus(), 50);
-          }
+          clearMsg(document.getElementById('twin-msg'));
+          if (mode === 'receive') setTimeout(() => document.getElementById('recv-scan').focus(), 50);
+          if (mode === 'twin') setTimeout(() => document.getElementById('twin-pack-barcode').focus(), 50);
         });
+      });
+
+      // Custom Barcode Generator (990001, 990002, ...)
+      function generateUniqueCustomBarcode() {
+        let num = 1;
+        while (true) {
+          const code = '99' + String(num).padStart(4, '0');
+          const exists = state.products.some(p => p.barcode === code || p.packBarcode === code);
+          if (!exists) return code;
+          num += 1;
+        }
+      }
+
+      document.getElementById('gen-custom-barcode-btn').addEventListener('click', () => {
+        document.getElementById('prod-barcode').value = generateUniqueCustomBarcode();
+        document.getElementById('prod-name').focus();
       });
 
       function updateNewProdCostPreview() {
         const mode = document.getElementById('prod-cost-mode').value;
         const costVal = parseFloat(document.getElementById('prod-cost').value);
         const packSize = Math.max(1, parseInt(document.getElementById('prod-pack-size').value, 10) || 1);
+        const rawQty = parseInt(document.getElementById('prod-qty').value, 10) || 0;
+        const qtyUnit = document.getElementById('prod-qty-unit').value;
+        const totalPieces = qtyUnit === 'pack' ? (rawQty * packSize) : rawQty;
         const prevEl = document.getElementById('prod-unit-cost-preview');
-        if (mode === 'pack' && !isNaN(costVal) && costVal >= 0) {
+
+        if (isNaN(costVal) || costVal < 0) {
+          prevEl.textContent = '';
+          return;
+        }
+        if (mode === 'pack') {
           prevEl.textContent = 'ทุนต่อชิ้น = ' + fmtMoney(costVal / packSize) + ' (หาร ' + packSize + ' ชิ้น)';
+        } else if (mode === 'total') {
+          prevEl.textContent = totalPieces > 0
+            ? 'ทุนต่อชิ้น = ' + fmtMoney(costVal / totalPieces) + ' (หาร ' + totalPieces + ' ชิ้น)'
+            : 'กรุณาใส่จำนวนรับเข้าเริ่มต้น > 0';
         } else {
           prevEl.textContent = '';
         }
@@ -1661,6 +2098,8 @@ WITH CHECK (true);</pre>
       document.getElementById('prod-cost-mode').addEventListener('change', updateNewProdCostPreview);
       document.getElementById('prod-cost').addEventListener('input', updateNewProdCostPreview);
       document.getElementById('prod-pack-size').addEventListener('input', updateNewProdCostPreview);
+      document.getElementById('prod-qty').addEventListener('input', updateNewProdCostPreview);
+      document.getElementById('prod-qty-unit').addEventListener('change', updateNewProdCostPreview);
 
       // Add New Product
       newProdForm.addEventListener('submit', (e) => {
@@ -1694,12 +2133,20 @@ WITH CHECK (true);</pre>
         const duplicatePiece = state.products.some(p => p.barcode === barcode || p.packBarcode === barcode);
         const duplicatePack = packBarcode && state.products.some(p => p.barcode === packBarcode || p.packBarcode === packBarcode);
         if (duplicatePiece || duplicatePack) {
-          showMsg(msgEl, 'รหัสบาร์โค้ดนี้มีอยู่ในระบบแล้ว กรุณาตรวจสอบหรือใช้เมนู "สแกนรับเข้าสินค้าเดิม"', 'error');
+          showMsg(msgEl, 'รหัสบาร์โค้ดนี้มีอยู่ในระบบแล้ว กรุณาใช้เมนู "รับเข้าสินค้าเดิม"', 'error');
           return;
         }
 
-        const unitCost = costMode === 'pack' ? (rawCost / packSize) : rawCost;
         const initPieces = qtyUnit === 'pack' ? (rawQty * packSize) : rawQty;
+        let unitCost = rawCost;
+        if (costMode === 'pack') unitCost = rawCost / packSize;
+        else if (costMode === 'total') {
+          if (initPieces <= 0) {
+            showMsg(msgEl, 'หากกรอกยอดจ่ายจริงรวม จำนวนรับเข้าเริ่มต้นต้องมากกว่า 0', 'error');
+            return;
+          }
+          unitCost = rawCost / initPieces;
+        }
 
         state.products.push({
           barcode,
@@ -1736,31 +2183,54 @@ WITH CHECK (true);</pre>
         renderAll();
       });
 
-      // Receive Existing Stock
+      // Receive Existing Stock (Moving Average Cost)
       const recvScanInput = document.getElementById('recv-scan');
       const recvProductSel = document.getElementById('recv-product');
       const recvUnitSel = document.getElementById('recv-unit');
       const recvQtyInput = document.getElementById('recv-qty');
-      const recvCostLabel = document.getElementById('recv-cost-label');
+      const recvCostModeSel = document.getElementById('recv-cost-mode');
+      const recvCostInput = document.getElementById('recv-cost');
       const recvQtyPreview = document.getElementById('recv-qty-preview');
+      const recvAvgPreview = document.getElementById('recv-avg-preview');
       const recvScanHint = document.getElementById('recv-scan-hint');
+
+      function computeMovingAvgCost(oldQty, oldCost, addQty, newUnitCost) {
+        if (oldQty <= 0) return newUnitCost;
+        return ((oldQty * oldCost) + (addQty * newUnitCost)) / (oldQty + addQty);
+      }
 
       function updateRecvPreview() {
         const prod = state.products.find(p => p.barcode === recvProductSel.value);
         const unit = recvUnitSel.value;
         const qty = parseInt(recvQtyInput.value, 10) || 0;
-        recvCostLabel.textContent = unit === 'pack' ? 'ทุนต่อแพ็ครอบนี้ (฿)' : 'ทุนต่อชิ้นรอบนี้ (฿)';
+        const pSize = prod ? (prod.packSize || 1) : 1;
+        const addPieces = unit === 'pack' ? (qty * pSize) : qty;
+
         if (prod && unit === 'pack') {
-          const pSize = prod.packSize || 1;
-          recvQtyPreview.textContent = 'แตกเป็น +' + (qty * pSize) + ' ชิ้น (1 แพ็ค = ' + pSize + ' ชิ้น)';
+          recvQtyPreview.textContent = 'แตกเป็น +' + addPieces + ' ชิ้น (1 แพ็ค = ' + pSize + ' ชิ้น)';
         } else {
           recvQtyPreview.textContent = '';
+        }
+
+        const rawCost = parseFloat(recvCostInput.value);
+        const cMode = recvCostModeSel.value;
+        if (prod && !isNaN(rawCost) && rawCost >= 0 && addPieces > 0) {
+          let newUnitCost = rawCost;
+          if (cMode === 'pack') newUnitCost = rawCost / pSize;
+          else if (cMode === 'total') newUnitCost = rawCost / addPieces;
+
+          const avgCost = computeMovingAvgCost(prod.stock, prod.cost, addPieces, newUnitCost);
+          recvAvgPreview.textContent = `ทุนเฉลี่ยใหม่: ${fmtMoney(avgCost)} / ชิ้น (ทุนเดิม ${fmtMoney(prod.cost)}, ล็อตนี้ ${fmtMoney(newUnitCost)})`;
+        } else {
+          recvAvgPreview.textContent = '';
         }
       }
 
       recvProductSel.addEventListener('change', updateRecvPreview);
       recvUnitSel.addEventListener('change', updateRecvPreview);
       recvQtyInput.addEventListener('input', updateRecvPreview);
+      recvCostModeSel.addEventListener('change', updateRecvPreview);
+      recvCostInput.addEventListener('input', updateRecvPreview);
 
       function handleReceiveScan(codeRaw) {
         const code = String(codeRaw || '').trim();
@@ -1800,7 +2270,8 @@ WITH CHECK (true);</pre>
         const barcode = recvProductSel.value;
         const unit = recvUnitSel.value;
         const qty = parseInt(recvQtyInput.value, 10);
-        const newCostRaw = document.getElementById('recv-cost').value.trim();
+        const newCostRaw = recvCostInput.value.trim();
+        const cMode = recvCostModeSel.value;
         const newPriceRaw = document.getElementById('recv-price').value.trim();
         const note = document.getElementById('recv-note').value.trim();
 
@@ -1820,7 +2291,10 @@ WITH CHECK (true);</pre>
         if (newCostRaw !== '') {
           const enteredCost = parseFloat(newCostRaw);
           if (!isNaN(enteredCost) && enteredCost >= 0) {
-            prod.cost = unit === 'pack' ? (enteredCost / pSize) : enteredCost;
+            let newUnitCost = enteredCost;
+            if (cMode === 'pack') newUnitCost = enteredCost / pSize;
+            else if (cMode === 'total') newUnitCost = enteredCost / addPieces;
+            prod.cost = computeMovingAvgCost(prod.stock, prod.cost, addPieces, newUnitCost);
           }
         }
         if (newPriceRaw !== '') {
@@ -1848,8 +2322,174 @@ WITH CHECK (true);</pre>
         recvStockForm.reset();
         recvQtyInput.value = '1';
         recvScanHint.textContent = '';
+        recvAvgPreview.textContent = '';
         updateRecvPreview();
-        showMsg(msgEl, `รับเข้า "${prod.name}" +${addPieces} ชิ้นแล้ว (คงเหลือ ${prod.stock} ชิ้น)`, 'success');
+        showMsg(msgEl, `รับเข้า "${prod.name}" +${addPieces} ชิ้นแล้ว (คงเหลือ ${prod.stock} ชิ้น, ทุนเฉลี่ย ${fmtMoney(prod.cost)})`, 'success');
+        renderAll();
+      });
+
+      // Twin Pack / Bundle Split Form
+      const twinItemsContainer = document.getElementById('twin-items-container');
+      function createTwinRow(defaultName) {
+        const div = document.createElement('div');
+        div.className = 'twin-item-card';
+        div.innerHTML = `
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label>ชื่อสินค้าย่อย *</label>
+              <input type="text" class="twin-name" required placeholder="เช่น แชมพู" value="${escHtml(defaultName || '')}">
+            </div>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label>บาร์โค้ดชิ้น *</label>
+              <input type="text" class="twin-barcode" required placeholder="สแกน หรือกดสร้าง (-1, -2)">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>จำนวนชิ้นต่อ 1 แพ็ค</label>
+              <input type="number" class="twin-qty" min="1" step="1" required value="1">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>ราคาขายต่อชิ้น (฿) *</label>
+              <input type="number" class="twin-price" min="0" step="0.01" required placeholder="0.00">
+            </div>
+          </div>
+          <div class="hint-text twin-alloc-preview" style="color: var(--brand); font-weight: 600;"></div>
+        `;
+        return div;
+      }
+
+      function initTwinRows() {
+        twinItemsContainer.innerHTML = '';
+        twinItemsContainer.appendChild(createTwinRow(''));
+        twinItemsContainer.appendChild(createTwinRow(''));
+      }
+      initTwinRows();
+
+      function updateTwinAllocPreview() {
+        const packQty = Math.max(1, parseInt(document.getElementById('twin-pack-qty').value, 10) || 1);
+        const totalCost = parseFloat(document.getElementById('twin-pack-cost').value);
+        const cards = [...twinItemsContainer.querySelectorAll('.twin-item-card')];
+        if (isNaN(totalCost) || totalCost < 0) {
+          cards.forEach(c => c.querySelector('.twin-alloc-preview').textContent = '');
+          return;
+        }
+        const costPerPack = totalCost / packQty;
+        let totalSellVal = 0;
+        let totalPieces = 0;
+        const rows = cards.map(c => {
+          const q = Math.max(1, parseInt(c.querySelector('.twin-qty').value, 10) || 1);
+          const p = parseFloat(c.querySelector('.twin-price').value) || 0;
+          totalSellVal += q * p;
+          totalPieces += q;
+          return { card: c, q, p };
+        });
+        rows.forEach(r => {
+          const unitCost = totalSellVal > 0
+            ? costPerPack * (r.p / totalSellVal)
+            : (costPerPack / Math.max(1, totalPieces));
+          r.card.querySelector('.twin-alloc-preview').textContent = `ต้นทุนปันส่วน: ${fmtMoney(unitCost)} / ชิ้น (รับเข้า +${r.q * packQty} ชิ้น)`;
+        });
+      }
+
+      document.getElementById('twin-pack-qty').addEventListener('input', updateTwinAllocPreview);
+      document.getElementById('twin-pack-cost').addEventListener('input', updateTwinAllocPreview);
+      twinItemsContainer.addEventListener('input', updateTwinAllocPreview);
+
+      document.getElementById('twin-add-row-btn').addEventListener('click', () => {
+        twinItemsContainer.appendChild(createTwinRow(''));
+        updateTwinAllocPreview();
+      });
+
+      document.getElementById('twin-gen-codes-btn').addEventListener('click', () => {
+        const base = document.getElementById('twin-pack-barcode').value.trim();
+        const msgEl = document.getElementById('twin-msg');
+        if (!base) {
+          showMsg(msgEl, 'กรุณาสแกนหรือกรอกบาร์โค้ดบนถุงแพ็คคู่ก่อนกดสร้างรหัสย่อย', 'error');
+          return;
+        }
+        clearMsg(msgEl);
+        const inputs = twinItemsContainer.querySelectorAll('.twin-barcode');
+        inputs.forEach((inp, idx) => {
+          inp.value = `${base}-${idx + 1}`;
+        });
+      });
+
+      twinPackForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const msgEl = document.getElementById('twin-msg');
+        const packCode = document.getElementById('twin-pack-barcode').value.trim();
+        const packQty = parseInt(document.getElementById('twin-pack-qty').value, 10);
+        const totalCost = parseFloat(document.getElementById('twin-pack-cost').value);
+
+        if (!packCode || isNaN(packQty) || packQty <= 0 || isNaN(totalCost) || totalCost < 0) {
+          showMsg(msgEl, 'กรุณากรอกข้อมูลแพ็คคู่ให้ครบถ้วน', 'error');
+          return;
+        }
+
+        const cards = [...twinItemsContainer.querySelectorAll('.twin-item-card')];
+        const items = [];
+        let totalSellVal = 0;
+        let totalPieces = 0;
+
+        for (const c of cards) {
+          const name = c.querySelector('.twin-name').value.trim();
+          const barcode = c.querySelector('.twin-barcode').value.trim();
+          const q = parseInt(c.querySelector('.twin-qty').value, 10);
+          const p = parseFloat(c.querySelector('.twin-price').value);
+          if (!name || !barcode || isNaN(q) || q <= 0 || isNaN(p) || p < 0) {
+            showMsg(msgEl, 'กรุณากรอกชื่อ รหัสบาร์โค้ด จำนวน และราคาขายของสินค้าย่อยให้ครบ', 'error');
+            return;
+          }
+          totalSellVal += q * p;
+          totalPieces += q;
+          items.push({ name, barcode, qtyPerPack: q, price: p });
+        }
+
+        const costPerPack = totalCost / packQty;
+        const now = new Date().toISOString();
+
+        items.forEach(it => {
+          const addPieces = it.qtyPerPack * packQty;
+          const unitCost = totalSellVal > 0
+            ? costPerPack * (it.price / totalSellVal)
+            : (costPerPack / Math.max(1, totalPieces));
+
+          const existing = state.products.find(p => p.barcode === it.barcode);
+          if (existing) {
+            existing.cost = computeMovingAvgCost(existing.stock, existing.cost, addPieces, unitCost);
+            existing.price = it.price;
+            existing.stock += addPieces;
+          } else {
+            state.products.push({
+              barcode: it.barcode,
+              name: it.name,
+              cost: unitCost,
+              price: it.price,
+              stock: addPieces,
+              packBarcode: '',
+              packSize: 1,
+              packPrice: null
+            });
+          }
+
+          const currentProd = state.products.find(p => p.barcode === it.barcode);
+          state.ledger.unshift({
+            time: now,
+            type: 'in',
+            barcode: it.barcode,
+            name: currentProd.name,
+            qty: addPieces,
+            balance: currentProd.stock,
+            ref: `แยกแพ็คคู่ (${packCode}) x${packQty}`
+          });
+        });
+
+        saveState();
+        twinPackForm.reset();
+        document.getElementById('twin-pack-qty').value = '1';
+        initTwinRows();
+        showMsg(msgEl, `รับเข้าสินค้าแยกขายจากแพ็คคู่ ${items.length} รายการเรียบร้อยแล้ว`, 'success');
         renderAll();
       });
 
@@ -1871,7 +2511,7 @@ WITH CHECK (true);</pre>
         const prodByPack = state.products.find(p => p.packBarcode && p.packBarcode === code);
         if (prodByPack) {
           if (prodByPack.packPrice === null || prodByPack.packPrice === undefined || isNaN(prodByPack.packPrice)) {
-            showMsg(posMsg, `บาร์โค้ด "${code}" เป็นบาร์โค้ดแพ็คของ "${prodByPack.name}" (ไม่ได้ตั้งราคาขายยกแพ็ค) กรุณาสแกนบาร์โค้ดชิ้น`, 'error');
+            showMsg(posMsg, `บาร์โค้ด "${code}" เป็นบาร์โค้ดแพ็คของ "${prodByPack.name}" (ไม่ได้ตั้งราคาขายยกแพ็ค)`, 'error');
             return false;
           }
           const pSize = prodByPack.packSize || 1;
@@ -1961,7 +2601,6 @@ WITH CHECK (true);</pre>
         renderPOS();
       });
 
-      // Hold Bill
       document.getElementById('hold-cart-btn').addEventListener('click', () => {
         if (state.cart.length === 0) return;
         state.heldBills.unshift({
@@ -2071,7 +2710,7 @@ WITH CHECK (true);</pre>
         container.innerHTML = `
           <div style="font-weight: 700; margin-bottom: 6px;">ยอดโอนสุทธิ</div>
           <div class="big-net">${fmtMoney(net)}</div>
-          <div class="hint-text" style="margin-top: 8px;">ยังไม่ได้ตั้งค่าเลขพร้อมเพย์หรือรูป QR (ตั้งค่าได้ที่ปุ่ม "ตั้งค่าฐานข้อมูล / หัวบิล / QR" ด้านบน)</div>
+          <div class="hint-text" style="margin-top: 8px;">ยังไม่ได้ตั้งค่าเลขพร้อมเพย์หรือรูป QR</div>
         `;
       }
 
@@ -2136,7 +2775,6 @@ WITH CHECK (true);</pre>
         payModal.classList.add('open');
       });
 
-      // Confirm Checkout
       document.getElementById('confirm-checkout-btn').addEventListener('click', () => {
         if (state.cart.length === 0) return;
 
@@ -2200,7 +2838,7 @@ WITH CHECK (true);</pre>
         openBillModal(bill);
       });
 
-      // Camera Barcode Scanner (BarcodeDetector + ZXing fallback)
+      // Camera Barcode Scanner
       const cameraModal = document.getElementById('camera-modal');
       const videoEl = document.getElementById('scanner-video');
       const cameraStatus = document.getElementById('camera-status');
@@ -2274,7 +2912,7 @@ WITH CHECK (true);</pre>
               }
             });
           } else {
-            showMsg(cameraStatus, 'เบราว์เซอร์ยังไม่พร้อมถอดรหัสบาร์โค้ด (กรุณาตรวจสอบอินเทอร์เน็ตสำหรับโหลดตัวสแกน หรือใช้เครื่องสแกน USB/Bluetooth)', 'error');
+            showMsg(cameraStatus, 'เบราว์เซอร์ยังไม่พร้อมถอดรหัสบาร์โค้ด', 'error');
           }
         } catch (err) {
           showMsg(cameraStatus, 'ไม่สามารถเปิดกล้องได้: ' + (err.message || 'ไม่ได้รับอนุญาตหรือต้องเปิดผ่าน https://'), 'error');
@@ -2303,6 +2941,9 @@ WITH CHECK (true);</pre>
       });
       document.getElementById('cam-recv-btn').addEventListener('click', () => {
         openCameraFor((code) => handleReceiveScan(code));
+      });
+      document.getElementById('cam-twin-pack-btn').addEventListener('click', () => {
+        openCameraFor((code) => { document.getElementById('twin-pack-barcode').value = code; });
       });
 
       // Bill Detail / Customer Receipt Modal
@@ -2385,7 +3026,10 @@ WITH CHECK (true);</pre>
       }
 
       document.getElementById('print-bill-btn').addEventListener('click', () => {
+        document.body.classList.remove('printing-cards');
+        document.body.classList.add('printing-bill');
         window.print();
+        setTimeout(() => document.body.classList.remove('printing-bill'), 500);
       });
 
       document.getElementById('copy-bill-btn').addEventListener('click', async () => {
@@ -2408,7 +3052,7 @@ WITH CHECK (true);</pre>
         const text = lines.join('\n');
         try {
           await navigator.clipboard.writeText(text);
-          showMsg(copyBillMsg, 'คัดลอกข้อความบิลลูกค้าเรียบร้อยแล้ว (ไม่มีข้อมูลต้นทุน/กำไร)', 'success');
+          showMsg(copyBillMsg, 'คัดลอกข้อความบิลลูกค้าเรียบร้อยแล้ว', 'success');
         } catch (_) {
           const ta = document.createElement('textarea');
           ta.value = text;
@@ -2424,7 +3068,6 @@ WITH CHECK (true);</pre>
         }
       });
 
-      // Save Customer Receipt as PNG Image
       document.getElementById('save-png-btn').addEventListener('click', () => {
         if (!currentModalBill) return;
         const b = currentModalBill;
@@ -2536,6 +3179,283 @@ WITH CHECK (true);</pre>
         link.click();
       });
 
+      // Printable Barcode Keycards Modal
+      const keycardsModal = document.getElementById('keycards-modal');
+      const keycardsFilterSel = document.getElementById('keycards-filter');
+      const keycardsSearchInp = document.getElementById('keycards-search');
+      const keycardsGridArea = document.getElementById('keycards-grid-area');
+
+      function renderKeycards() {
+        const mode = keycardsFilterSel.value;
+        const q = keycardsSearchInp.value.trim().toLowerCase();
+        const list = state.products.filter(p => {
+          if (mode === 'custom') {
+            const isCustom = p.barcode.startsWith('99') || /-\d+$/.test(p.barcode);
+            if (!isCustom) return false;
+          }
+          if (q && !p.name.toLowerCase().includes(q) && !p.barcode.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (list.length === 0) {
+          keycardsGridArea.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><p>ไม่พบสินค้าที่ตรงกับเงื่อนไข (ลองเปลี่ยนตัวกรองเป็น "สินค้าทั้งหมดในสต๊อก")</p></div>`;
+          return;
+        }
+
+        keycardsGridArea.innerHTML = list.map(p => `
+          <div class="keycard">
+            <div class="keycard-hole" title="จุดเจาะรูร้อยห่วง"></div>
+            <div class="keycard-name">${escHtml(p.name)}</div>
+            <div class="keycard-price">${fmtMoney(p.price)}</div>
+            <div class="keycard-barcode">${renderCode128Svg(p.barcode)}</div>
+            <div class="keycard-code">${escHtml(p.barcode)}</div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('open-keycards-btn').addEventListener('click', () => {
+        renderKeycards();
+        keycardsModal.classList.add('open');
+      });
+      document.getElementById('close-keycards-btn').addEventListener('click', () => {
+        keycardsModal.classList.remove('open');
+      });
+      keycardsFilterSel.addEventListener('change', renderKeycards);
+      keycardsSearchInp.addEventListener('input', renderKeycards);
+      document.getElementById('print-keycards-btn').addEventListener('click', () => {
+        document.body.classList.remove('printing-bill');
+        document.body.classList.add('printing-cards');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-cards'), 500);
+      });
+
+      // Cash Float, Movements & Reconciliation
+      function getCashStats() {
+        const sinceIso = state.cash.lastCheckTime;
+        const sinceDate = sinceIso ? new Date(sinceIso) : null;
+
+        let cashSalesSince = 0;
+        state.bills.forEach(b => {
+          if (b.payMethod === 'transfer') return;
+          if (sinceDate && new Date(b.time) <= sinceDate) return;
+          cashSalesSince += b.net;
+        });
+
+        let cashInSince = 0;
+        let cashOutSince = 0;
+        state.cash.movements.forEach(m => {
+          if (sinceDate && new Date(m.time) <= sinceDate) return;
+          if (m.type === 'in') cashInSince += m.amount;
+          else cashOutSince += m.amount;
+        });
+
+        const curFloat = Number(state.cash.currentFloat || 0);
+        const expected = curFloat + cashSalesSince + cashInSince - cashOutSince;
+        return { curFloat, cashSalesSince, cashInSince, cashOutSince, expected };
+      }
+
+      function updateCashReconcilePreviews() {
+        const { expected } = getCashStats();
+        const actual = parseFloat(document.getElementById('cash-actual-input').value);
+        const pull = Math.max(0, parseFloat(document.getElementById('cash-pull-input').value) || 0);
+        const diffEl = document.getElementById('cash-diff-preview');
+        const carryEl = document.getElementById('cash-carry-preview');
+
+        if (isNaN(actual)) {
+          diffEl.textContent = 'กรุณากรอกยอดที่นับได้';
+          diffEl.style.color = 'var(--muted)';
+          carryEl.textContent = '฿0.00';
+          return;
+        }
+        const diff = actual - expected;
+        if (Math.abs(diff) < 0.01) {
+          diffEl.textContent = 'ตรงเป๊ะ (฿0.00)';
+          diffEl.style.color = 'var(--success)';
+        } else if (diff > 0) {
+          diffEl.textContent = 'เกิน +' + fmtMoney(diff);
+          diffEl.style.color = 'var(--brand)';
+        } else {
+          diffEl.textContent = 'ขาด -' + fmtMoney(Math.abs(diff));
+          diffEl.style.color = 'var(--danger)';
+        }
+        const carry = Math.max(0, actual - pull);
+        carryEl.textContent = fmtMoney(carry);
+      }
+
+      document.getElementById('denom-grid').addEventListener('input', () => {
+        let total = 0;
+        document.querySelectorAll('#denom-grid input[data-denom]').forEach(inp => {
+          const val = parseFloat(inp.dataset.denom) || 0;
+          const cnt = parseInt(inp.value, 10) || 0;
+          total += val * cnt;
+        });
+        document.getElementById('cash-actual-input').value = total;
+        updateCashReconcilePreviews();
+      });
+
+      document.getElementById('cash-actual-input').addEventListener('input', updateCashReconcilePreviews);
+      document.getElementById('cash-pull-input').addEventListener('input', updateCashReconcilePreviews);
+
+      document.getElementById('cash-float-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = parseFloat(document.getElementById('cash-float-input').value);
+        const reserve = document.getElementById('cash-reserve-input').value.trim();
+        const msgEl = document.getElementById('cash-float-msg');
+        if (isNaN(val) || val < 0) {
+          showMsg(msgEl, 'กรุณากรอกยอดเงินทอนให้ถูกต้อง', 'error');
+          return;
+        }
+        state.cash.currentFloat = val;
+        state.cash.reserveNote = reserve;
+        saveState();
+        renderCash();
+        showMsg(msgEl, 'บันทึกยอดเงินทอนตั้งต้นเรียบร้อยแล้ว', 'success');
+      });
+
+      document.getElementById('cash-move-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const type = document.getElementById('cash-move-type').value;
+        const amt = parseFloat(document.getElementById('cash-move-amt').value);
+        const note = document.getElementById('cash-move-note').value.trim();
+        const msgEl = document.getElementById('cash-move-msg');
+
+        if (isNaN(amt) || amt <= 0 || !note) {
+          showMsg(msgEl, 'กรุณากรอกจำนวนเงินและหมายเหตุให้ครบถ้วน', 'error');
+          return;
+        }
+
+        state.cash.movements.unshift({
+          time: new Date().toISOString(),
+          type,
+          amount: amt,
+          note
+        });
+
+        saveState();
+        document.getElementById('cash-move-form').reset();
+        renderCash();
+        showMsg(msgEl, (type === 'out' ? 'บันทึกหยิบจ่ายค่าของ ' : 'บันทึกเติมเงินทอน ') + fmtMoney(amt) + ' เรียบร้อยแล้ว', 'success');
+      });
+
+      document.getElementById('cash-reconcile-btn').addEventListener('click', () => {
+        const msgEl = document.getElementById('cash-reconcile-msg');
+        const actual = parseFloat(document.getElementById('cash-actual-input').value);
+        const pull = Math.max(0, parseFloat(document.getElementById('cash-pull-input').value) || 0);
+
+        if (isNaN(actual) || actual < 0) {
+          showMsg(msgEl, 'กรุณากรอกยอดเงินสดที่นับได้จริง', 'error');
+          return;
+        }
+        if (pull > actual) {
+          showMsg(msgEl, 'ยอดเงินที่หยิบออกต้องไม่มากกว่ายอดเงินสดที่นับได้จริง', 'error');
+          return;
+        }
+
+        const stats = getCashStats();
+        const diff = actual - stats.expected;
+        const carry = actual - pull;
+        const now = new Date().toISOString();
+
+        state.cash.reconciliations.unshift({
+          time: now,
+          prevFloat: stats.curFloat,
+          cashSales: stats.cashSalesSince,
+          cashIn: stats.cashInSince,
+          cashOut: stats.cashOutSince,
+          expected: stats.expected,
+          actual,
+          diff,
+          pulled: pull,
+          carryFloat: carry
+        });
+
+        state.cash.currentFloat = carry;
+        state.cash.lastCheckTime = now;
+        saveState();
+
+        document.querySelectorAll('#denom-grid input[data-denom]').forEach(inp => inp.value = '');
+        document.getElementById('cash-actual-input').value = '';
+        document.getElementById('cash-pull-input').value = '0';
+        renderCash();
+        showMsg(msgEl, `บันทึกปิดรอบเรียบร้อย! หยิบออก ${fmtMoney(pull)} | ยกยอดเงินทอนไปรอบถัดไป ${fmtMoney(carry)}`, 'success');
+      });
+
+      function renderCash() {
+        const stats = getCashStats();
+        document.getElementById('cash-kpi-float').textContent = fmtMoney(stats.curFloat);
+        document.getElementById('cash-kpi-reserve').textContent = state.cash.reserveNote
+          ? ('สำรอง: ' + state.cash.reserveNote)
+          : 'เงินสำรองแตกแบงก์: ยังไม่ระบุ';
+        document.getElementById('cash-kpi-sales').textContent = '+' + fmtMoney(stats.cashSalesSince);
+        document.getElementById('cash-kpi-since').textContent = state.cash.lastCheckTime
+          ? ('นับตั้งแต่ ' + fmtDate(state.cash.lastCheckTime))
+          : 'นับตั้งแต่เริ่มต้นใช้งาน';
+        const netInOut = stats.cashInSince - stats.cashOutSince;
+        document.getElementById('cash-kpi-inout').textContent = (netInOut >= 0 ? '+' : '-') + fmtMoney(Math.abs(netInOut));
+        document.getElementById('cash-kpi-inout-detail').textContent = `เติม +${fmtMoney(stats.cashInSince)} | จ่าย -${fmtMoney(stats.cashOutSince)}`;
+        document.getElementById('cash-kpi-expected').textContent = fmtMoney(stats.expected);
+
+        document.getElementById('cash-float-input').value = stats.curFloat;
+        document.getElementById('cash-reserve-input').value = state.cash.reserveNote || '';
+        updateCashReconcilePreviews();
+
+        const histArea = document.getElementById('cash-history-area');
+        const combined = [
+          ...state.cash.reconciliations.map(r => ({ kind: 'rec', time: r.time, data: r })),
+          ...state.cash.movements.map(m => ({ kind: 'mov', time: m.time, data: m }))
+        ].sort((a, b) => new Date(b.time) - new Date(a.time));
+
+        if (combined.length === 0) {
+          histArea.innerHTML = `<div class="empty-state"><p>ยังไม่มีประวัติการเติม/หยิบเงินสด หรือการปิดรอบตรวจนับ</p></div>`;
+          return;
+        }
+
+        const rows = combined.map(item => {
+          if (item.kind === 'mov') {
+            const m = item.data;
+            const isIn = m.type === 'in';
+            return `
+              <tr>
+                <td style="white-space: nowrap;">${fmtDate(m.time)}</td>
+                <td><span class="badge ${isIn ? 'badge-in' : 'badge-low'}">${isIn ? 'เติมเงินทอน' : 'หยิบจ่ายค่าของ'}</span></td>
+                <td>${escHtml(m.note)}</td>
+                <td class="num" style="font-weight: 600; color: ${isIn ? 'var(--success)' : 'var(--danger)'};">${isIn ? '+' : '-'}${fmtMoney(m.amount)}</td>
+                <td class="num">-</td>
+              </tr>
+            `;
+          } else {
+            const r = item.data;
+            const diffStr = Math.abs(r.diff) < 0.01 ? 'ตรงเป๊ะ' : (r.diff > 0 ? '+' + fmtMoney(r.diff) : '-' + fmtMoney(Math.abs(r.diff)));
+            return `
+              <tr>
+                <td style="white-space: nowrap;">${fmtDate(r.time)}</td>
+                <td><span class="badge badge-out">ตรวจนับปิดรอบ</span></td>
+                <td>ควรมี ${fmtMoney(r.expected)} | นับจริง <strong>${fmtMoney(r.actual)}</strong> (ส่วนต่าง: ${diffStr})</td>
+                <td class="num" style="color: var(--brand); font-weight: 600;">หยิบออก ${fmtMoney(r.pulled)}</td>
+                <td class="num"><strong>ทอนยกไป ${fmtMoney(r.carryFloat)}</strong></td>
+              </tr>
+            `;
+          }
+        }).join('');
+
+        histArea.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>วัน-เวลา</th>
+                  <th>ประเภท</th>
+                  <th>รายละเอียด</th>
+                  <th class="num">จำนวนเงิน / หยิบออก</th>
+                  <th class="num">เงินทอนยกไป</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
       // Settings, Cloud DB, QR Image & Backup/Import Modal
       const settingsModal = document.getElementById('settings-modal');
       const setQrPreview = document.getElementById('set-qr-preview');
@@ -2586,7 +3506,6 @@ WITH CHECK (true);</pre>
         settingsModal.classList.remove('open');
       });
 
-      // Cloud DB Form & Actions
       document.getElementById('cloud-db-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msgEl = document.getElementById('cloud-msg');
@@ -2596,7 +3515,7 @@ WITH CHECK (true);</pre>
         const autoSync = document.getElementById('cloud-auto-sync').checked;
 
         if (!url || !key) {
-          showMsg(msgEl, 'กรุณากรอก Supabase URL และ Anon Key', 'error');
+          showMsg(msgEl, 'กรุณากรอก Supabase URL และ Key', 'error');
           return;
         }
 
@@ -2613,7 +3532,7 @@ WITH CHECK (true);</pre>
             showMsg(msgEl, 'เชื่อมต่อสำเร็จและส่งข้อมูลปัจจุบันขึ้น Cloud เรียบร้อยแล้ว!', 'success');
           }
         } catch (err) {
-          showMsg(msgEl, 'เชื่อมต่อไม่สำเร็จ: ' + err.message + ' (ตรวจสอบ URL/Key หรือรันคำสั่ง SQL สร้างตาราง)', 'error');
+          showMsg(msgEl, 'เชื่อมต่อไม่สำเร็จ: ' + err.message, 'error');
         }
       });
 
@@ -2658,7 +3577,7 @@ WITH CHECK (true);</pre>
         document.getElementById('cloud-url').value = '';
         document.getElementById('cloud-key').value = '';
         updateDbBadge();
-        showMsg(document.getElementById('cloud-msg'), 'ตัดการเชื่อมต่อ Cloud แล้ว (ใช้ฐานข้อมูลในเครื่องตามปกติ)', 'success');
+        showMsg(document.getElementById('cloud-msg'), 'ตัดการเชื่อมต่อ Cloud แล้ว', 'success');
       });
 
       document.getElementById('copy-sql-btn').addEventListener('click', async () => {
@@ -2759,23 +3678,28 @@ WITH CHECK (true);</pre>
         URL.revokeObjectURL(url);
       }
 
-      // Period Filtering for Bills
+      // Period Filtering for Bills (Today, Day, Half1, Half2, Month, Custom, All)
       const periodTypeSel = document.getElementById('bills-period-type');
+      const dayPicker = document.getElementById('bills-day-picker');
       const monthPicker = document.getElementById('bills-month-picker');
       const dateFromEl = document.getElementById('bills-date-from');
       const dateToEl = document.getElementById('bills-date-to');
 
       const nowInit = new Date();
+      const todayStr = nowInit.getFullYear() + '-' + String(nowInit.getMonth() + 1).padStart(2, '0') + '-' + String(nowInit.getDate()).padStart(2, '0');
+      dayPicker.value = todayStr;
       monthPicker.value = nowInit.getFullYear() + '-' + String(nowInit.getMonth() + 1).padStart(2, '0');
 
       function updatePeriodInputsVisibility() {
         const t = periodTypeSel.value;
+        dayPicker.style.display = t === 'day' ? 'block' : 'none';
         monthPicker.style.display = (t === 'half1' || t === 'half2' || t === 'month') ? 'block' : 'none';
         dateFromEl.style.display = t === 'custom' ? 'block' : 'none';
         dateToEl.style.display = t === 'custom' ? 'block' : 'none';
         renderBills();
       }
       periodTypeSel.addEventListener('change', updatePeriodInputsVisibility);
+      dayPicker.addEventListener('change', renderBills);
       monthPicker.addEventListener('change', renderBills);
       dateFromEl.addEventListener('change', renderBills);
       dateToEl.addEventListener('change', renderBills);
@@ -2783,6 +3707,19 @@ WITH CHECK (true);</pre>
       function getFilteredBills() {
         const t = periodTypeSel.value;
         if (t === 'all') return state.bills;
+
+        if (t === 'today' || t === 'day') {
+          const targetStr = t === 'today'
+            ? (new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0'))
+            : dayPicker.value;
+          if (!targetStr) return state.bills;
+          const from = new Date(targetStr + 'T00:00:00');
+          const to = new Date(targetStr + 'T23:59:59.999');
+          return state.bills.filter(b => {
+            const d = new Date(b.time);
+            return d >= from && d <= to;
+          });
+        }
 
         if (t === 'custom') {
           const from = dateFromEl.value ? new Date(dateFromEl.value + 'T00:00:00') : null;
@@ -2912,11 +3849,8 @@ WITH CHECK (true);</pre>
           cartArea.querySelectorAll('[data-cart-dec]').forEach(btn => {
             btn.addEventListener('click', () => {
               const i = parseInt(btn.dataset.cartDec, 10);
-              if (state.cart[i].qty > 1) {
-                state.cart[i].qty -= 1;
-              } else {
-                state.cart.splice(i, 1);
-              }
+              if (state.cart[i].qty > 1) state.cart[i].qty -= 1;
+              else state.cart.splice(i, 1);
               saveState();
               renderPOS();
             });
@@ -2950,7 +3884,6 @@ WITH CHECK (true);</pre>
           });
         }
 
-        // Held Bills Area
         const heldArea = document.getElementById('held-bills-area');
         if (state.heldBills.length === 0) {
           heldArea.innerHTML = '';
@@ -3058,7 +3991,7 @@ WITH CHECK (true);</pre>
               <thead>
                 <tr>
                   <th>สินค้า / บาร์โค้ด</th>
-                  <th class="num">ทุน/ชิ้น</th>
+                  <th class="num">ทุนเฉลี่ย/ชิ้น</th>
                   <th class="num">ขาย/ชิ้น</th>
                   <th class="num">กำไร/ชิ้น</th>
                   <th class="num">คงเหลือ</th>
@@ -3207,6 +4140,7 @@ WITH CHECK (true);</pre>
       function renderAll() {
         renderPOS();
         renderStock();
+        renderCash();
         renderLedger();
         renderBills();
       }
