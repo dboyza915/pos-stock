@@ -204,7 +204,7 @@
 
     @media (min-width: 900px) {
       .grid-2 {
-        grid-template-columns: 410px 1fr;
+        grid-template-columns: 420px 1fr;
         align-items: start;
       }
     }
@@ -892,7 +892,7 @@
       <div class="header-top">
         <div>
           <h1 class="brand-title">ระบบจัดการสต๊อก ขายหน้าร้าน (POS) &amp; เงินทอน</h1>
-          <p class="brand-sub">รับเข้าแพ็ค/ชิ้น/แพ็คคู่ ต้นทุนถัวเฉลี่ย สแกนขายออก จัดการเงินทอน &amp; ซิงค์ฐานข้อมูล Cloud</p>
+          <p class="brand-sub">รับเข้าแพ็ค/ชิ้น/แพ็คคู่ ต้นทุนถัวเฉลี่ย สแกนด่วน/แก้ไขสินค้า ปรับราคาโปรอัตโนมัติ &amp; ซิงค์ Cloud</p>
         </div>
         <div class="header-actions">
           <button type="button" id="db-status-btn" class="db-status-pill" title="คลิกเพื่อตั้งค่าฐานข้อมูล">
@@ -957,7 +957,7 @@
           </div>
 
           <div class="form-group">
-            <label for="discount-value">ส่วนลดท้ายบิล (เฉพาะหน้าจอคนขาย)</label>
+            <label for="discount-value">ส่วนลดท้ายบิล (เฉพาะหน้าจอคนขาย เช่น ปัดเศษ 1–2 บาท)</label>
             <div class="input-group">
               <input type="number" id="discount-value" min="0" step="any" value="0" placeholder="0">
               <select id="discount-type" style="width: 120px; flex: none;">
@@ -1016,6 +1016,7 @@
                 <button type="button" id="gen-custom-barcode-btn" class="btn btn-secondary btn-sm" title="สร้างรหัสสำหรับสินค้าไม่มีบาร์โค้ด">สุ่มรหัสเอง</button>
                 <button type="button" id="cam-new-piece-btn" class="btn btn-secondary btn-sm">กล้อง</button>
               </div>
+              <div class="hint-text">หากรีบออกไปทำธุระ: สแกนบาร์โค้ดแล้วกด <strong>"บันทึกร่างด่วน"</strong> ด้านล่างเพื่อเก็บไว้แก้ชื่อ/ราคาทีหลังได้</div>
             </div>
             <div class="form-group">
               <label for="prod-name">ชื่อสินค้า *</label>
@@ -1023,7 +1024,7 @@
             </div>
 
             <div class="pack-box">
-              <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">ข้อมูลแพ็ค (ไม่บังคับ — กรณีรับเข้าเป็นแพ็ค/ลัง)</div>
+              <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">ข้อมูลแพ็ค (ไม่บังคับ — กรณีรับเข้าหรือมีราคาขายยกแพ็ค)</div>
               <div class="form-group">
                 <label for="prod-pack-barcode">รหัสบาร์โค้ดแพ็ค / ลัง</label>
                 <div class="input-group">
@@ -1076,7 +1077,25 @@
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block">บันทึกสินค้าเข้าสต๊อก</button>
+            <div class="pack-box" style="margin-bottom: 12px;">
+              <div style="font-weight: 700; font-size: 13px; margin-bottom: 6px;">โปรโมชั่นซื้อครบจำนวนชิ้น (ไม่บังคับ)</div>
+              <div class="hint-text" style="margin-top: 0; margin-bottom: 8px;">* หากตั้ง "ราคาขายยกแพ็ค" ด้านบนไว้แล้ว ระบบจะปรับเป็นราคายกแพ็คให้อัตโนมัติเมื่อยิงชิ้นเดี่ยวครบจำนวนแพ็คโดยไม่ต้องกรอกซ้ำ</div>
+              <div class="form-row">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="prod-promo-qty">ซื้อครบ (ชิ้น)</label>
+                  <input type="number" id="prod-promo-qty" min="2" step="1" placeholder="เช่น 3">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="prod-promo-price">ราคาเหมา (฿)</label>
+                  <input type="number" id="prod-promo-price" min="0" step="0.01" placeholder="เช่น 25">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <button type="submit" class="btn btn-primary btn-block">บันทึกสินค้าเข้าสต๊อก</button>
+              <button type="button" id="quick-draft-btn" class="btn btn-secondary btn-block" title="บันทึกเฉพาะบาร์โค้ดไว้ก่อน แล้วค่อยมาแก้ชื่อ/ราคาทีหลัง">บันทึกร่างด่วน (แค่บาร์โค้ด)</button>
+            </div>
             <div id="new-prod-msg" class="msg-inline" role="status"></div>
           </form>
 
@@ -1148,9 +1167,9 @@
             <div class="pack-box">
               <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">ข้อมูลถุงแพ็คคู่ / แพ็ครวมที่ซื้อมา</div>
               <div class="form-group">
-                <label for="twin-pack-barcode">บาร์โค้ดบนถุงแพ็คคู่ (ใช้อ้างอิงสร้างรหัสย่อย -1, -2) *</label>
+                <label for="twin-pack-barcode">บาร์โค้ดบนถุงแพ็คคู่ (ถ้าถุงไม่มีบาร์โค้ด ใส่ชื่อหรือรหัสอ้างอิงได้) *</label>
                 <div class="input-group">
-                  <input type="text" id="twin-pack-barcode" required placeholder="สแกนบาร์โค้ดบนถุงแพ็คคู่...">
+                  <input type="text" id="twin-pack-barcode" required placeholder="สแกนบาร์โค้ดบนถุง หรือพิมพ์รหัสอ้างอิง...">
                   <button type="button" id="cam-twin-pack-btn" class="btn btn-secondary btn-sm">กล้อง</button>
                 </div>
               </div>
@@ -1164,7 +1183,7 @@
                   <input type="number" id="twin-pack-cost" min="0" step="0.01" required placeholder="เช่น 110">
                 </div>
               </div>
-              <div class="hint-text">ระบบจะปันส่วนต้นทุนให้สินค้าแต่ละชิ้นตามสัดส่วนราคาขายอัตโนมัติ</div>
+              <div class="hint-text">ระบบจะปันส่วนต้นทุนให้สินค้าแต่ละชิ้นตามสัดส่วนราคาขายอัตโนมัติ (รองรับทั้งขวดเล็ก+ขวดใหญ่ หรือสแกนบาร์โค้ดแท้ที่ตัวขวด)</div>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
@@ -1223,7 +1242,6 @@
 
       <div class="grid-equal">
         <div style="display: flex; flex-direction: column; gap: var(--space-6);">
-          <!-- Card: Set Standard Float / Reserve -->
           <div class="card">
             <div class="card-header">
               <h2 class="card-title">1. ตั้งค่ายอดเงินทอนตั้งต้น &amp; เงินสำรอง</h2>
@@ -1244,7 +1262,6 @@
             </form>
           </div>
 
-          <!-- Card: Quick Cash In / Out -->
           <div class="card">
             <div class="card-header">
               <h2 class="card-title">2. บันทึกหยิบเงินจ่ายค่าของ / เติมเงินทอน</h2>
@@ -1276,7 +1293,6 @@
           </div>
         </div>
 
-        <!-- Card: Count & Close Round -->
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">3. ตรวจนับเงินในเก๊ะ &amp; ปิดรอบ (ทำวันไหนก็ได้ที่ว่าง)</h2>
@@ -1401,6 +1417,78 @@
     </section>
   </main>
 
+  <!-- EDIT PRODUCT MODAL -->
+  <div id="edit-prod-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-prod-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="edit-prod-title" class="modal-title">แก้ไขข้อมูลสินค้า</h3>
+        <button type="button" id="close-edit-prod-btn" class="btn btn-secondary btn-sm">ปิด</button>
+      </div>
+      <form id="edit-prod-form">
+        <input type="hidden" id="edit-orig-barcode">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-prod-barcode">รหัสบาร์โค้ดชิ้น / SKU *</label>
+            <input type="text" id="edit-prod-barcode" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-prod-name">ชื่อสินค้า *</label>
+            <input type="text" id="edit-prod-name" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-prod-cost">ต้นทุนเฉลี่ย/ชิ้น (฿) *</label>
+            <input type="number" id="edit-prod-cost" min="0" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-prod-price">ราคาขาย/ชิ้น (฿) *</label>
+            <input type="number" id="edit-prod-price" min="0" step="0.01" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-prod-stock">จำนวนคงเหลือในสต๊อก (ชิ้น) *</label>
+          <input type="number" id="edit-prod-stock" min="0" step="1" required>
+        </div>
+
+        <div class="pack-box">
+          <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">ข้อมูลแพ็ค (ระบบปรับราคายกแพ็คให้อัตโนมัติเมื่อยิงชิ้นเดี่ยวครบ)</div>
+          <div class="form-group">
+            <label for="edit-prod-pack-barcode">รหัสบาร์โค้ดแพ็ค / ลัง</label>
+            <input type="text" id="edit-prod-pack-barcode" placeholder="เว้นว่างถ้าไม่มี">
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="edit-prod-pack-size">จำนวนชิ้นต่อ 1 แพ็ค</label>
+              <input type="number" id="edit-prod-pack-size" min="1" step="1" value="1">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="edit-prod-pack-price">ราคาขายยกแพ็ค (฿)</label>
+              <input type="number" id="edit-prod-pack-price" min="0" step="0.01" placeholder="เว้นว่างถ้าไม่ขายแพ็ค">
+            </div>
+          </div>
+        </div>
+
+        <div class="pack-box">
+          <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">โปรโมชั่นซื้อครบจำนวนชิ้น (ไม่บังคับ — ใช้แทนหรือเพิ่มเติมจากราคาแพ็ค)</div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="edit-prod-promo-qty">ซื้อครบ (ชิ้น)</label>
+              <input type="number" id="edit-prod-promo-qty" min="2" step="1" placeholder="เช่น 3">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="edit-prod-promo-price">ราคาเหมา (฿)</label>
+              <input type="number" id="edit-prod-promo-price" min="0" step="0.01" placeholder="เช่น 25">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">บันทึกการแก้ไขสินค้า</button>
+        <div id="edit-prod-msg" class="msg-inline" role="status"></div>
+      </form>
+    </div>
+  </div>
+
   <!-- CAMERA SCANNER MODAL -->
   <div id="camera-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="camera-modal-title">
     <div class="modal">
@@ -1517,7 +1605,6 @@
         <button type="button" class="pill-btn" data-settings-tab="backup">สำรองไฟล์ (.json)</button>
       </div>
 
-      <!-- Tab: Database Settings -->
       <div id="settings-panel-db">
         <div class="pack-box">
           <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 6px;">1. ฐานข้อมูลในเครื่อง (IndexedDB) — เปิดใช้งานอัตโนมัติ</div>
@@ -1586,7 +1673,6 @@ WITH CHECK (true);</pre>
         </div>
       </div>
 
-      <!-- Tab: Store & QR Settings -->
       <div id="settings-panel-store" style="display: none;">
         <form id="store-settings-form">
           <div class="form-group">
@@ -1621,7 +1707,6 @@ WITH CHECK (true);</pre>
         </form>
       </div>
 
-      <!-- Tab: Backup & Import -->
       <div id="settings-panel-backup" style="display: none;">
         <div class="pack-box" style="margin-bottom: 0;">
           <div style="font-weight: 700; margin-bottom: 8px;">สำรอง &amp; ย้ายข้อมูลระหว่างมือถือกับคอมพิวเตอร์</div>
@@ -1960,7 +2045,7 @@ WITH CHECK (true);</pre>
       function renderCode128Svg(text) {
         const clean = String(text || '').replace(/[^\x20-\x7E]/g, '');
         if (!clean) return '';
-        const codes = [104]; // Start B
+        const codes = [104];
         let sum = 104;
         for (let i = 0; i < clean.length; i++) {
           const v = clean.charCodeAt(i) - 32;
@@ -1968,7 +2053,7 @@ WITH CHECK (true);</pre>
           sum += v * (i + 1);
         }
         codes.push(sum % 103);
-        codes.push(106); // Stop
+        codes.push(106);
 
         let x = 4;
         const rects = [];
@@ -2072,6 +2157,58 @@ WITH CHECK (true);</pre>
         document.getElementById('prod-name').focus();
       });
 
+      // Quick Draft Save (Scan barcode only, edit name/price/cost later)
+      document.getElementById('quick-draft-btn').addEventListener('click', () => {
+        const msgEl = document.getElementById('new-prod-msg');
+        const barcode = document.getElementById('prod-barcode').value.trim();
+        if (!barcode) {
+          showMsg(msgEl, 'กรุณาสแกนหรือกรอกบาร์โค้ดก่อนกดบันทึกร่างด่วน', 'error');
+          return;
+        }
+        const duplicate = state.products.some(p => p.barcode === barcode || p.packBarcode === barcode);
+        if (duplicate) {
+          showMsg(msgEl, `บาร์โค้ด "${barcode}" มีอยู่ในระบบแล้ว`, 'error');
+          return;
+        }
+        const nameInput = document.getElementById('prod-name').value.trim();
+        const qtyRaw = parseInt(document.getElementById('prod-qty').value, 10) || 0;
+        const draftName = nameInput || `สินค้าร่าง (${barcode})`;
+
+        state.products.push({
+          barcode,
+          name: draftName,
+          cost: 0,
+          price: 0,
+          stock: qtyRaw,
+          packBarcode: '',
+          packSize: 1,
+          packPrice: null,
+          promoQty: null,
+          promoPrice: null,
+          isDraft: true
+        });
+
+        if (qtyRaw > 0) {
+          state.ledger.unshift({
+            time: new Date().toISOString(),
+            type: 'in',
+            barcode,
+            name: draftName,
+            qty: qtyRaw,
+            balance: qtyRaw,
+            ref: 'บันทึกร่างด่วน'
+          });
+        }
+
+        saveState();
+        newProdForm.reset();
+        document.getElementById('prod-qty').value = '0';
+        document.getElementById('prod-pack-size').value = '12';
+        showMsg(msgEl, `บันทึกร่าง "${draftName}" เรียบร้อยแล้ว — กดสแกนชิ้นถัดไปได้เลย!`, 'success');
+        renderAll();
+        document.getElementById('prod-barcode').focus();
+      });
+
       function updateNewProdCostPreview() {
         const mode = document.getElementById('prod-cost-mode').value;
         const costVal = parseFloat(document.getElementById('prod-cost').value);
@@ -2111,6 +2248,10 @@ WITH CHECK (true);</pre>
         const packSize = Math.max(1, parseInt(document.getElementById('prod-pack-size').value, 10) || 1);
         const packPriceRaw = document.getElementById('prod-pack-price').value.trim();
         const packPrice = packPriceRaw !== '' ? parseFloat(packPriceRaw) : null;
+        const promoQtyRaw = document.getElementById('prod-promo-qty').value.trim();
+        const promoPriceRaw = document.getElementById('prod-promo-price').value.trim();
+        const promoQty = promoQtyRaw !== '' ? parseInt(promoQtyRaw, 10) : null;
+        const promoPrice = promoPriceRaw !== '' ? parseFloat(promoPriceRaw) : null;
         const costMode = document.getElementById('prod-cost-mode').value;
         const rawCost = parseFloat(document.getElementById('prod-cost').value);
         const price = parseFloat(document.getElementById('prod-price').value);
@@ -2156,7 +2297,10 @@ WITH CHECK (true);</pre>
           stock: initPieces,
           packBarcode: packBarcode || '',
           packSize: packSize,
-          packPrice: packPrice
+          packPrice: packPrice,
+          promoQty: (promoQty && promoQty > 1) ? promoQty : null,
+          promoPrice: (promoPrice !== null && !isNaN(promoPrice)) ? promoPrice : null,
+          isDraft: false
         });
 
         if (initPieces > 0) {
@@ -2180,6 +2324,91 @@ WITH CHECK (true);</pre>
         document.getElementById('prod-pack-size').value = '12';
         document.getElementById('prod-unit-cost-preview').textContent = '';
         showMsg(msgEl, 'เพิ่มสินค้า "' + name + '" เรียบร้อยแล้ว (คงเหลือ ' + initPieces + ' ชิ้น)', 'success');
+        renderAll();
+      });
+
+      // Edit Product Modal
+      const editProdModal = document.getElementById('edit-prod-modal');
+      const editProdMsg = document.getElementById('edit-prod-msg');
+
+      function openEditProdModal(barcode) {
+        const prod = state.products.find(p => p.barcode === barcode);
+        if (!prod) return;
+        clearMsg(editProdMsg);
+        document.getElementById('edit-orig-barcode').value = prod.barcode;
+        document.getElementById('edit-prod-barcode').value = prod.barcode;
+        document.getElementById('edit-prod-name').value = prod.name;
+        document.getElementById('edit-prod-cost').value = Number(prod.cost || 0).toFixed(2);
+        document.getElementById('edit-prod-price').value = Number(prod.price || 0).toFixed(2);
+        document.getElementById('edit-prod-stock').value = prod.stock || 0;
+        document.getElementById('edit-prod-pack-barcode').value = prod.packBarcode || '';
+        document.getElementById('edit-prod-pack-size').value = prod.packSize || 1;
+        document.getElementById('edit-prod-pack-price').value = (prod.packPrice !== null && prod.packPrice !== undefined) ? prod.packPrice : '';
+        document.getElementById('edit-prod-promo-qty').value = prod.promoQty || '';
+        document.getElementById('edit-prod-promo-price').value = (prod.promoPrice !== null && prod.promoPrice !== undefined) ? prod.promoPrice : '';
+        editProdModal.classList.add('open');
+      }
+
+      document.getElementById('close-edit-prod-btn').addEventListener('click', () => {
+        editProdModal.classList.remove('open');
+      });
+
+      document.getElementById('edit-prod-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const origCode = document.getElementById('edit-orig-barcode').value;
+        const newCode = document.getElementById('edit-prod-barcode').value.trim();
+        const name = document.getElementById('edit-prod-name').value.trim();
+        const cost = parseFloat(document.getElementById('edit-prod-cost').value);
+        const price = parseFloat(document.getElementById('edit-prod-price').value);
+        const stock = parseInt(document.getElementById('edit-prod-stock').value, 10);
+        const packBarcode = document.getElementById('edit-prod-pack-barcode').value.trim();
+        const packSize = Math.max(1, parseInt(document.getElementById('edit-prod-pack-size').value, 10) || 1);
+        const packPriceRaw = document.getElementById('edit-prod-pack-price').value.trim();
+        const packPrice = packPriceRaw !== '' ? parseFloat(packPriceRaw) : null;
+        const promoQtyRaw = document.getElementById('edit-prod-promo-qty').value.trim();
+        const promoPriceRaw = document.getElementById('edit-prod-promo-price').value.trim();
+        const promoQty = promoQtyRaw !== '' ? parseInt(promoQtyRaw, 10) : null;
+        const promoPrice = promoPriceRaw !== '' ? parseFloat(promoPriceRaw) : null;
+
+        if (!newCode || !name || isNaN(cost) || isNaN(price) || isNaN(stock) || stock < 0) {
+          showMsg(editProdMsg, 'กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง', 'error');
+          return;
+        }
+        const dup = state.products.some(p => p.barcode !== origCode && (p.barcode === newCode || p.packBarcode === newCode));
+        if (dup) {
+          showMsg(editProdMsg, 'รหัสบาร์โค้ดชิ้นนี้ซ้ำกับสินค้าอื่นในระบบ', 'error');
+          return;
+        }
+
+        const prod = state.products.find(p => p.barcode === origCode);
+        if (!prod) return;
+
+        prod.barcode = newCode;
+        prod.name = name;
+        prod.cost = cost;
+        prod.price = price;
+        prod.stock = stock;
+        prod.packBarcode = packBarcode;
+        prod.packSize = packSize;
+        prod.packPrice = (packPrice !== null && !isNaN(packPrice)) ? packPrice : null;
+        prod.promoQty = (promoQty && promoQty > 1) ? promoQty : null;
+        prod.promoPrice = (promoPrice !== null && !isNaN(promoPrice)) ? promoPrice : null;
+        prod.isDraft = false;
+
+        state.cart.forEach(c => {
+          if (c.barcode === origCode) {
+            c.barcode = newCode;
+            if (!c.isPack) {
+              c.name = name;
+              c.price = price;
+              c.cost = cost;
+              c.displayBarcode = newCode;
+            }
+          }
+        });
+
+        saveState();
+        editProdModal.classList.remove('open');
         renderAll();
       });
 
@@ -2341,7 +2570,7 @@ WITH CHECK (true);</pre>
             </div>
             <div class="form-group" style="margin-bottom: 8px;">
               <label>บาร์โค้ดชิ้น *</label>
-              <input type="text" class="twin-barcode" required placeholder="สแกน หรือกดสร้าง (-1, -2)">
+              <input type="text" class="twin-barcode" required placeholder="สแกนบาร์ที่ขวด หรือกดสร้าง (-1, -2)">
             </div>
           </div>
           <div class="form-row">
@@ -2469,7 +2698,10 @@ WITH CHECK (true);</pre>
               stock: addPieces,
               packBarcode: '',
               packSize: 1,
-              packPrice: null
+              packPrice: null,
+              promoQty: null,
+              promoPrice: null,
+              isDraft: false
             });
           }
 
@@ -2493,7 +2725,34 @@ WITH CHECK (true);</pre>
         renderAll();
       });
 
-      // POS: Add by barcode
+      // POS: Auto Tier / Pack Pricing Calculation
+      function calcCartItemLineTotal(item) {
+        if (item.isPack) {
+          return { lineTotal: item.price * item.qty, promoNote: '' };
+        }
+        const prod = state.products.find(p => p.barcode === item.barcode);
+        let tierQty = 0;
+        let tierPrice = 0;
+
+        if (prod && prod.promoQty > 1 && prod.promoPrice !== null && prod.promoPrice !== undefined && !isNaN(prod.promoPrice)) {
+          tierQty = prod.promoQty;
+          tierPrice = prod.promoPrice;
+        } else if (prod && prod.packSize > 1 && prod.packPrice !== null && prod.packPrice !== undefined && !isNaN(prod.packPrice)) {
+          tierQty = prod.packSize;
+          tierPrice = prod.packPrice;
+        }
+
+        if (tierQty > 1 && item.qty >= tierQty) {
+          const sets = Math.floor(item.qty / tierQty);
+          const rem = item.qty % tierQty;
+          const lineTotal = (sets * tierPrice) + (rem * item.price);
+          const promoNote = `เหมา ${tierQty} ชิ้น ${fmtMoney(tierPrice)}` + (sets > 1 ? ` x${sets}` : '');
+          return { lineTotal, promoNote };
+        }
+
+        return { lineTotal: item.price * item.qty, promoNote: '' };
+      }
+
       const barcodeInput = document.getElementById('barcode-input');
       const posMsg = document.getElementById('pos-msg');
 
@@ -2623,7 +2882,8 @@ WITH CHECK (true);</pre>
         let subtotal = 0;
         let totalCost = 0;
         state.cart.forEach(item => {
-          subtotal += item.price * item.qty;
+          const { lineTotal } = calcCartItemLineTotal(item);
+          subtotal += lineTotal;
           totalCost += item.cost * item.qty;
         });
 
@@ -2729,14 +2989,20 @@ WITH CHECK (true);</pre>
       document.getElementById('open-pay-btn').addEventListener('click', () => {
         if (state.cart.length === 0) return;
         const { subtotal, discount, net } = calcBillTotals();
-        const rows = state.cart.map(it => `
-          <tr>
-            <td><strong>${escHtml(it.name)}</strong></td>
-            <td class="num">${it.qty}</td>
-            <td class="num">${fmtMoney(it.price)}</td>
-            <td class="num">${fmtMoney(it.price * it.qty)}</td>
-          </tr>
-        `).join('');
+        const rows = state.cart.map(it => {
+          const { lineTotal, promoNote } = calcCartItemLineTotal(it);
+          return `
+            <tr>
+              <td>
+                <strong>${escHtml(it.name)}</strong>
+                ${promoNote ? `<div><span class="badge badge-in">${escHtml(promoNote)}</span></div>` : ''}
+              </td>
+              <td class="num">${it.qty}</td>
+              <td class="num">${fmtMoney(it.price)}</td>
+              <td class="num">${fmtMoney(lineTotal)}</td>
+            </tr>
+          `;
+        }).join('');
 
         const discountRowHtml = discount > 0
           ? `<div class="total-row"><span>ยอดรวมก่อนลด</span><span class="num">${fmtMoney(subtotal)}</span></div>
@@ -2800,10 +3066,11 @@ WITH CHECK (true);</pre>
         const billItems = state.cart.map(item => {
           const prod = state.products.find(p => p.barcode === item.barcode);
           const deductPieces = item.qty * (item.piecesPerUnit || 1);
+          const { lineTotal, promoNote } = calcCartItemLineTotal(item);
           prod.stock -= deductPieces;
           const refLabel = item.isPack
             ? `${billId} (ขาย ${item.qty} แพ็ค = ${deductPieces} ชิ้น)`
-            : billId;
+            : (promoNote ? `${billId} (${promoNote})` : billId);
           state.ledger.unshift({
             time: now,
             type: 'out',
@@ -2813,7 +3080,7 @@ WITH CHECK (true);</pre>
             balance: prod.stock,
             ref: refLabel
           });
-          return Object.assign({}, item);
+          return Object.assign({}, item, { lineTotal, promoNote });
         });
 
         const bill = {
@@ -2961,22 +3228,29 @@ WITH CHECK (true);</pre>
         receiptPrintArea.className = 'receipt-preview size-' + receiptSizeSel.value;
       });
 
+      function getBillItemLineTotal(it) {
+        return (it.lineTotal !== undefined && it.lineTotal !== null) ? it.lineTotal : (it.price * it.qty);
+      }
+
       function openBillModal(bill) {
         currentModalBill = bill;
         clearMsg(copyBillMsg);
         document.getElementById('bill-modal-title').textContent = 'บิลสำหรับลูกค้า — ' + bill.id;
 
-        const rows = bill.items.map(it => `
-          <tr>
-            <td>
-              <div><strong>${escHtml(it.name)}</strong></div>
-              <div class="mono">${escHtml(it.displayBarcode || it.barcode)}</div>
-            </td>
-            <td class="num">${it.qty}</td>
-            <td class="num">${fmtMoney(it.price)}</td>
-            <td class="num">${fmtMoney(it.price * it.qty)}</td>
-          </tr>
-        `).join('');
+        const rows = bill.items.map(it => {
+          const lt = getBillItemLineTotal(it);
+          return `
+            <tr>
+              <td>
+                <div><strong>${escHtml(it.name)}</strong></div>
+                <div class="mono">${escHtml(it.displayBarcode || it.barcode)}${it.promoNote ? ' • ' + escHtml(it.promoNote) : ''}</div>
+              </td>
+              <td class="num">${it.qty}</td>
+              <td class="num">${fmtMoney(it.price)}</td>
+              <td class="num">${fmtMoney(lt)}</td>
+            </tr>
+          `;
+        }).join('');
 
         const storeName = (state.store && state.store.name) ? state.store.name : 'ใบเสร็จรับเงิน / สรุปรายการ';
         const storePhone = (state.store && state.store.phone) ? state.store.phone : '';
@@ -3043,7 +3317,7 @@ WITH CHECK (true);</pre>
           `วันที่: ${fmtDate(b.time)}`,
           `ชำระโดย: ${b.payMethod === 'transfer' ? 'เงินโอน' : 'เงินสด'}`,
           '------------------------------',
-          ...b.items.map(it => `${it.name} x${it.qty} = ${fmtMoney(it.price * it.qty)}`),
+          ...b.items.map(it => `${it.name} x${it.qty} = ${fmtMoney(getBillItemLineTotal(it))}`),
           '------------------------------',
           ...(b.discount > 0 ? [`ยอดรวม: ${fmtMoney(b.subtotal)}`, `ส่วนลด: -${fmtMoney(b.discount)}`] : []),
           `ยอดสุทธิ: ${fmtMoney(b.net)}`,
@@ -3133,6 +3407,7 @@ WITH CHECK (true);</pre>
 
         ctx.fillStyle = '#0f172a';
         b.items.forEach(it => {
+          const lt = getBillItemLineTotal(it);
           ctx.textAlign = 'left';
           ctx.font = `bold ${fontSize}px sans-serif`;
           ctx.fillText(it.name, pad, y, W - pad * 2);
@@ -3143,7 +3418,7 @@ WITH CHECK (true);</pre>
           ctx.fillText(`${it.qty} x ${fmtMoney(it.price)}`, pad, y);
           ctx.textAlign = 'right';
           ctx.fillStyle = '#0f172a';
-          ctx.fillText(fmtMoney(it.price * it.qty), W - pad, y);
+          ctx.fillText(fmtMoney(lt), W - pad, y);
           y += lineH * 1.05;
         });
 
@@ -3678,7 +3953,7 @@ WITH CHECK (true);</pre>
         URL.revokeObjectURL(url);
       }
 
-      // Period Filtering for Bills (Today, Day, Half1, Half2, Month, Custom, All)
+      // Period Filtering for Bills
       const periodTypeSel = document.getElementById('bills-period-type');
       const dayPicker = document.getElementById('bills-day-picker');
       const monthPicker = document.getElementById('bills-month-picker');
@@ -3809,26 +4084,30 @@ WITH CHECK (true);</pre>
               <p>ยังไม่มีรายการในบิลปัจจุบัน สแกนบาร์โค้ดหรือเลือกสินค้าด้านบนเพื่อเริ่มขาย</p>
             </div>`;
         } else {
-          const rows = state.cart.map((item, idx) => `
-            <tr>
-              <td>
-                <div><strong>${escHtml(item.name)}</strong></div>
-                <div class="mono">${escHtml(item.displayBarcode || item.barcode)}</div>
-              </td>
-              <td class="num">${fmtMoney(item.price)}</td>
-              <td class="num">
-                <div class="qty-ctrl">
-                  <button type="button" class="qty-btn" data-cart-dec="${idx}">-</button>
-                  <span class="qty-val">${item.qty}</span>
-                  <button type="button" class="qty-btn" data-cart-inc="${idx}">+</button>
-                </div>
-              </td>
-              <td class="num"><strong>${fmtMoney(item.price * item.qty)}</strong></td>
-              <td class="num">
-                <button type="button" class="btn btn-danger-ghost btn-sm" data-cart-del="${idx}">ลบ</button>
-              </td>
-            </tr>
-          `).join('');
+          const rows = state.cart.map((item, idx) => {
+            const { lineTotal, promoNote } = calcCartItemLineTotal(item);
+            return `
+              <tr>
+                <td>
+                  <div><strong>${escHtml(item.name)}</strong></div>
+                  <div class="mono">${escHtml(item.displayBarcode || item.barcode)}</div>
+                  ${promoNote ? `<span class="badge badge-in">${escHtml(promoNote)}</span>` : ''}
+                </td>
+                <td class="num">${fmtMoney(item.price)}</td>
+                <td class="num">
+                  <div class="qty-ctrl">
+                    <button type="button" class="qty-btn" data-cart-dec="${idx}">-</button>
+                    <span class="qty-val">${item.qty}</span>
+                    <button type="button" class="qty-btn" data-cart-inc="${idx}">+</button>
+                  </div>
+                </td>
+                <td class="num"><strong>${fmtMoney(lineTotal)}</strong></td>
+                <td class="num">
+                  <button type="button" class="btn btn-danger-ghost btn-sm" data-cart-del="${idx}">ลบ</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
 
           cartArea.innerHTML = `
             <div class="table-wrap">
@@ -3963,22 +4242,30 @@ WITH CHECK (true);</pre>
           if (p.stock === 0) badge = `<span class="badge badge-zero">หมด (0)</span>`;
           else if (p.stock <= 5) badge = `<span class="badge badge-low">ใกล้หมด (${p.stock})</span>`;
 
-          const packInfo = p.packBarcode
-            ? `<div class="mono"><span class="badge badge-pack">แพ็ค ${p.packSize || 1} ชิ้น</span> ${escHtml(p.packBarcode)}${p.packPrice !== null && p.packPrice !== undefined ? ' • ขายแพ็ค ' + fmtMoney(p.packPrice) : ''}</div>`
+          const packInfo = (p.packBarcode || (p.packSize > 1 && p.packPrice !== null && p.packPrice !== undefined))
+            ? `<div class="mono"><span class="badge badge-pack">แพ็ค ${p.packSize || 1} ชิ้น</span> ${escHtml(p.packBarcode || '')}${p.packPrice !== null && p.packPrice !== undefined ? ' • ขายแพ็ค ' + fmtMoney(p.packPrice) : ''}</div>`
             : '';
+
+          const promoInfo = (p.promoQty > 1 && p.promoPrice !== null && p.promoPrice !== undefined)
+            ? `<div class="mono"><span class="badge badge-in">โปร ${p.promoQty} ชิ้น ${fmtMoney(p.promoPrice)}</span></div>`
+            : '';
+
+          const draftBadge = p.isDraft ? `<span class="badge badge-low">ร่าง</span> ` : '';
 
           return `
             <tr>
               <td>
-                <div><strong>${escHtml(p.name)}</strong></div>
+                <div>${draftBadge}<strong>${escHtml(p.name)}</strong></div>
                 <div class="mono">ชิ้น: ${escHtml(p.barcode)}</div>
                 ${packInfo}
+                ${promoInfo}
               </td>
               <td class="num">${fmtMoney(p.cost)}</td>
               <td class="num">${fmtMoney(p.price)}</td>
               <td class="num" style="color: var(--success);">${fmtMoney(margin)}</td>
               <td class="num">${badge}</td>
-              <td class="num">
+              <td class="num" style="white-space: nowrap;">
+                <button type="button" class="btn btn-secondary btn-sm" data-edit-prod="${escHtml(p.barcode)}">แก้ไข</button>
                 <button type="button" class="btn btn-danger-ghost btn-sm" data-del-prod="${escHtml(p.barcode)}">ลบ</button>
               </td>
             </tr>
@@ -4001,6 +4288,10 @@ WITH CHECK (true);</pre>
               <tbody>${rows}</tbody>
             </table>
           </div>`;
+
+        area.querySelectorAll('[data-edit-prod]').forEach(btn => {
+          btn.addEventListener('click', () => openEditProdModal(btn.dataset.editProd));
+        });
 
         area.querySelectorAll('[data-del-prod]').forEach(btn => {
           btn.addEventListener('click', () => {
