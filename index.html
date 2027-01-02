@@ -23,7 +23,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:6px 0}
 label>input,label>select,label>textarea,label>.ig{margin-top:4px}
 .btn{border:0;border-radius:10px;padding:10px 14px;background:#e2e8f0;color:var(--txt);cursor:pointer;font-weight:600;white-space:nowrap;display:inline-block}
 .btn:active{transform:scale(.97)}
-.btn.pri{background:var(--pri);color:#fff}.btn.green{background:var(--grn);color:#fff}.btn.red{background:var(--red);color:#fff}
+.btn.pri{background:var(--pri);color:#fff}.btn.green{background:var(--grn);color:#fff}.btn.red{background:var(--red);color:#fff}.btn.amber{background:var(--amb);color:#fff}
 .btn.ghost{background:#fff;border:1px solid var(--bd)}.btn.ghost.red{color:var(--red);background:#fff}
 .btn.sm{padding:6px 10px;font-size:13px}
 .card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 3px #0f172a14;margin-bottom:12px}
@@ -31,6 +31,8 @@ h3{margin:0 0 10px;font-size:18px}h4{margin:14px 0 6px}
 .mut{color:var(--mut)}.hint{font-size:12.5px;color:var(--mut)}.red-t{color:var(--red)}.grn-t{color:var(--grn)}
 code,.code{background:#f1f5f9;border-radius:6px;padding:2px 6px;font-size:12.5px}
 .code{display:block;white-space:pre-wrap;padding:10px;overflow:auto}
+.st{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700}
+.st.unpaid{background:#fef3c7;color:#92400e}.st.paid{background:#dcfce7;color:#166534}.st.void{background:#fee2e2;color:#991b1b}
 /* layout */
 .side{position:fixed;left:0;top:0;bottom:0;width:200px;background:#0f172a;padding:16px 10px;display:flex;flex-direction:column;gap:4px;z-index:50}
 .brand{color:#fff;font-weight:800;font-size:20px;padding:4px 12px 18px}
@@ -77,6 +79,7 @@ main{margin-left:200px;padding:14px 18px}
 .kpi{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px #0f172a14}
 .kpi small{color:var(--mut)}.kpi b{font-size:20px;display:block}
 .kpi.hl{background:var(--pri);color:#fff}.kpi.hl small{color:#ccfbf1}
+.kpi.warn{background:#fef3c7;cursor:pointer}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
 .toolbar>input{flex:1;min-width:180px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
@@ -123,6 +126,9 @@ details summary{cursor:pointer;font-weight:600;margin:10px 0;color:var(--pri)}
 .rcpt .c{text-align:center}.rcpt .b{font-weight:700}.rcpt .lg{font-size:1.25em}
 .rcpt .rw{display:flex;justify-content:space-between;gap:6px}.rcpt .sm{font-size:.9em}
 .rcpt .hr{border-top:1px dashed #000;margin:4px 0}
+.rcpt .unpaidmark{border:2px solid #000;text-align:center;font-weight:800;padding:2px;margin:6px 0}
+.rcpt .qrimg{width:38mm;height:38mm;display:block;margin:4px auto;image-rendering:pixelated}
+.rA5 .qrimg,.rA4 .qrimg{width:50mm;height:50mm}
 /* labels */
 .lblsheet{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
 .kc-wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
@@ -198,7 +204,7 @@ function closeModal(){stopCamera();$('#modalBg').classList.remove('show');if(cur
 const modalOpen=()=>$('#modalBg').classList.contains('show');
 function dlBlob(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 function dlCSV(name,rows){const csv='\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');dlBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),name)}
-const kpi=(l,v,c='')=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`;
+const kpi=(l,v,c='',click='')=>`<div class="kpi ${c}" ${click?`onclick="${click}"`:''}><small>${l}</small><b>${v}</b></div>`;
 
 /* ================= State ================= */
 const DEF={products:[],sales:[],ledger:[],held:[],deleted:[],cash:{days:{},log:[]},
@@ -210,6 +216,11 @@ function mergeState(d){const s=structuredClone(DEF);if(!d)return s;Object.assign
  s.cash={days:{},log:[],...(d.cash||{})};['products','sales','ledger','held','deleted'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});return s}
 let DEV=localStorage.getItem('tonpos_dev');if(!DEV){DEV=String.fromCharCode(65+Math.random()*26|0,65+Math.random()*26|0);localStorage.setItem('tonpos_dev',DEV)}
 const getP=id=>S.products.find(p=>p.id===id);
+/* สถานะบิล: unpaid = ออกบิลส่งแล้วแต่ยังไม่ชำระ */
+const isUnpaid=s=>s.status==='unpaid'&&!s.void;
+const isPaid=s=>!s.void&&s.status!=='unpaid';
+const payT=s=>s.paidAt||s.time;
+const unpaidList=()=>S.sales.filter(isUnpaid);
 
 /* ================= Local DB (IndexedDB + LocalStorage fallback) ================= */
 let idb=null;
@@ -246,11 +257,13 @@ async function syncNow(){if(!cloudCfg())return setSync('nocloud');if(!navigator.
   setSync('ok')}
  catch(e){console.error(e);setSync('err',e.message)}
  finally{syncing=false;if(again){again=false;syncNow()}}}
+/* รวมบิลจาก 2 เครื่อง: สถานะ "ชำระแล้ว" และ "ยกเลิก" ไม่ย้อนกลับ */
+function mergeSale(a,b){const paid=[a,b].find(x=>x.status!=='unpaid')||((a.u||0)>=(b.u||0)?a:b);const m={...paid};if(a.void||b.void)m.void=true;m.u=Math.max(a.u||0,b.u||0);return m}
 function mergeData(L,R){R=mergeState(R);L=mergeState(L);const out=mergeState(R);
  const del=new Set([...R.deleted,...L.deleted]);out.deleted=[...del];
  const rLed=new Set(R.ledger.map(x=>x.id));const localOnly=L.ledger.filter(x=>!rLed.has(x.id));
  out.ledger=[...R.ledger,...localOnly].sort((a,b)=>a.time-b.time);
- const rs=new Map(R.sales.map(s=>[s.id,s]));L.sales.forEach(s=>{const r=rs.get(s.id);if(!r)rs.set(s.id,s);else if(s.void&&!r.void)rs.set(s.id,{...r,void:true})});
+ const rs=new Map(R.sales.map(s=>[s.id,s]));L.sales.forEach(s=>{const r=rs.get(s.id);rs.set(s.id,r?mergeSale(s,r):s)});
  out.sales=[...rs.values()].sort((a,b)=>a.time-b.time);
  const rIds=new Set(R.products.map(p=>p.id));const rp=new Map(R.products.map(p=>[p.id,{...p}]));
  L.products.forEach(lp=>{const r=rp.get(lp.id);if(!r){rp.set(lp.id,{...lp});return}const base=(lp.updatedAt||0)>(r.updatedAt||0)?{...lp}:{...r};base.stock=r.stock;rp.set(lp.id,base)});
@@ -325,7 +338,7 @@ function clearCart(){if(cart.length&&!confirm('ล้างสินค้าใ
 function calcCart(){const items=cart.map(l=>{const p=getP(l.pid);if(!p)return null;return{pid:p.id,name:p.name,qty:l.qty,price:p.price,full:r2(l.qty*p.price),total:lineTotal(p,l.qty),cost:p.cost||0}}).filter(Boolean);
  const subtotal=r2(items.reduce((a,b)=>a+b.total,0));const d=String(billDisc).trim();let disc=d.endsWith('%')?subtotal*num(d)/100:num(d);disc=r2(Math.min(Math.max(disc,0),subtotal));
  return{items,subtotal,discount:disc,total:r2(subtotal-disc),count:items.reduce((a,b)=>a+b.qty,0)}}
-function renderCart(){const el=$('#cartList');if(!el)return;const c=calcCart();
+function renderCart(){const el=$('#cartList');if(!el)return;const c=calcCart();const up=unpaidList().length;
  el.innerHTML=c.items.length?c.items.map(i=>`<div class="ci"><div class="ci-top"><div class="ci-name">${esc(i.name)}</div><button class="x" onclick="setQty('${i.pid}',0)">✕</button></div>
   <div class="ci-bot"><div class="qty"><button onclick="incQty('${i.pid}',-1)">−</button><input type="number" inputmode="numeric" value="${i.qty}" onchange="setQty('${i.pid}',this.value)"><button onclick="incQty('${i.pid}',1)">+</button></div>
   <div class="ci-price">@${money(i.price)}${i.total<i.full?`<br><span class="tag">โปร/แพ็ค −${money(i.full-i.total)}</span>`:''}</div><div class="ci-total">${money(i.total)}</div></div></div>`).join('')
@@ -336,8 +349,9 @@ function renderCart(){const el=$('#cartList');if(!el)return;const c=calcCart();
   ${c.discount?`<div class="row red-t"><span>ส่วนลด</span><span>−${money(c.discount)}</span></div>`:''}
   <div class="row total"><span>สุทธิ</span><b>฿${money(c.total)}</b></div>
   <div class="btns"><button class="btn ghost" onclick="holdBill()">⏸ พักบิล</button><button class="btn ghost" onclick="showHeld()">📋 บิลพัก (${S.held.length})</button><button class="btn ghost red" onclick="clearCart()" style="flex:0">🗑</button></div>
+  <div class="btns"><button class="btn ghost" onclick="openDelivery()">🚚 ออกบิลส่ง (ค้างชำระ)</button><button class="btn ${up?'amber':'ghost'}" onclick="showUnpaid()">💳 รอชำระ (${up})</button></div>
   <button class="btn pay" onclick="openCheckout()">ชำระเงิน ฿${money(c.total)}</button>`;
- $('#mcart').innerHTML=`<span>🛒 ${c.count} ชิ้น</span><span>฿${money(c.total)} ›</span>`}
+ $('#mcart').innerHTML=`<span>🛒 ${c.count} ชิ้น${up?` • 💳 รอชำระ ${up}`:''}</span><span>฿${money(c.total)} ›</span>`}
 
 /* Hold bills */
 function holdBill(){if(!cart.length)return toast('ตะกร้าว่าง');const note=prompt('ชื่อลูกค้า/หมายเหตุบิลพัก (ไม่บังคับ)','');if(note===null)return;
@@ -348,31 +362,66 @@ function recallHeld(id){const h=S.held.find(x=>x.id===id);if(!h)return;
  cart=h.cart;billDisc=h.disc||'';S.held=S.held.filter(x=>x!==h);S.deleted.push('H:'+h.id);saveCart();save();closeModal();renderCart()}
 function delHeld(id){if(!confirm('ลบบิลพักนี้?'))return;S.held=S.held.filter(x=>x.id!==id);S.deleted.push('H:'+id);save();showHeld();renderCart()}
 
-/* Checkout */
-let payMethod='cash';
-function openCheckout(){const c=calcCart();if(!c.items.length)return toast('ตะกร้าว่าง');
- modal(`<h3>ชำระเงิน</h3><div class="paytotal">฿${money(c.total)}</div>
+/* Create sale (ใช้ร่วมกันทั้งขายปกติและบิลส่ง) */
+function billNo(now){const d=new Date(now);let n=(+localStorage.getItem('tonpos_devseq')||0)+1;localStorage.setItem('tonpos_devseq',n);return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${DEV}${String(n).padStart(4,'0')}`}
+function makeSale(c,extra){const now=Date.now(),id=billNo(now);
+ const sale={id,time:now,items:c.items.map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,total:i.total,cost:r2(i.cost*i.qty)})),subtotal:c.subtotal,discount:c.discount,fee:0,total:c.total,dev:DEV,u:now,...extra};
+ sale.cost=r2(sale.items.reduce((a,b)=>a+b.cost,0));
+ sale.items.forEach(i=>{const p=getP(i.pid);if(p){p.stock=r2(p.stock-i.qty);addLedger(p,'OUT',-i.qty,(sale.status==='unpaid'?'บิลส่ง (ค้างชำระ) ':'ขาย ')+id)}});
+ S.sales.push(sale);cart=[];billDisc='';saveCart();save();renderCart();toggleCart(false);filterProducts($('#scan')?.value||'');return sale}
+
+/* Delivery bill (ยังไม่ชำระ) */
+function openDelivery(){const c=calcCart();if(!c.items.length)return toast('ตะกร้าว่าง — เพิ่มสินค้าก่อนออกบิล');
+ modal(`<h3>🚚 ออกบิลส่งของ (ยังไม่ชำระ)</h3>
+ <div class="fg"><label>ชื่อลูกค้า<input id="d_name" placeholder="เช่น ป้าแดง"></label>
+ <label>เบอร์โทร<input id="d_phone" type="tel" inputmode="tel"></label>
+ <label class="full">ที่อยู่จัดส่ง<textarea id="d_addr" rows="2" placeholder="บ้านเลขที่ / จุดสังเกต"></textarea></label>
+ <label>ค่าส่ง (บาท)<input id="d_fee" type="number" inputmode="decimal" value="0" oninput="dUpd()"></label>
+ <label>หมายเหตุ<input id="d_note" placeholder="เช่น ส่งก่อน 5 โมงเย็น"></label></div>
+ <div class="calc" id="d_sum"></div>
+ ${S.settings.promptpay?'':'<p class="warn-box">ยังไม่ได้ตั้งค่า PromptPay ในเมนู “ตั้งค่า” — บิลจะไม่มี QR ท้ายบิล</p>'}
+ <p class="hint">• ระบบตัดสต๊อกทันทีเมื่อออกบิล (ของออกจากร้าน)<br>• ยอดขายจะถูกนับเข้ารายงานเมื่อกด “รับชำระ” แล้วเท่านั้น</p>
+ <div class="mfoot"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn pri" onclick="saveDelivery()">🧾 ออกบิล</button></div>`);
+ dUpd();setTimeout(()=>$('#d_name')?.focus(),80)}
+function dUpd(){const c=calcCart(),f=r2(Math.max(0,num($('#d_fee').value)));
+ $('#d_sum').innerHTML=`ค่าสินค้า ฿${money(c.total)}${f?` + ค่าส่ง ฿${money(f)}`:''}<br>ยอดที่ลูกค้าต้องชำระ <b style="font-size:18px">฿${money(c.total+f)}</b>`}
+function saveDelivery(){const c=calcCart();if(!c.items.length)return;const fee=r2(Math.max(0,num($('#d_fee').value)));
+ const cust={name:$('#d_name').value.trim(),phone:$('#d_phone').value.trim(),addr:$('#d_addr').value.trim(),note:$('#d_note').value.trim()};
+ const sale=makeSale(c,{status:'unpaid',cust,fee,total:r2(c.total+fee),method:'',received:0,change:0});
+ beep(1400);toast('ออกบิลส่งแล้ว — รอชำระเงิน','ok');showReceipt(sale)}
+function showUnpaid(){const l=unpaidList().slice().reverse();const tot=r2(l.reduce((a,s)=>a+s.total,0));
+ modal(`<h3>💳 บิลรอชำระ (${l.length})</h3>${l.length?`<p class="mut" style="margin-top:0">ยอดค้างรวม <b class="red-t">฿${money(tot)}</b></p>`+l.map(s=>`<div class="li"><div><b>${esc(s.cust?.name||'ไม่ระบุชื่อ')}</b> <span class="mut">${esc(s.cust?.phone||'')}</span><br><small class="mut">${s.id} • ${dt(s.time)}</small>${s.cust?.addr?`<br><small>📍 ${esc(s.cust.addr)}</small>`:''}</div>
+ <div style="text-align:right"><b>฿${money(s.total)}</b><div class="acts" style="margin-top:4px"><button class="btn sm ghost" onclick="showReceipt(S.sales.find(x=>x.id==='${s.id}'))">บิล</button><button class="btn sm green" onclick="openCollect('${s.id}')">รับชำระ</button><button class="btn sm ghost red" onclick="voidSale('${s.id}')">ยกเลิก</button></div></div></div>`).join(''):'<p class="mut">ไม่มีบิลค้างชำระ</p>'}
+ <div class="mfoot"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>`)}
+
+/* Checkout / Collect payment */
+let payMethod='cash',payCtx={amount:0,saleId:null};
+function payModal(title,extra){modal(`<h3>${title}</h3>${extra||''}<div class="paytotal">฿${money(payCtx.amount)}</div>
  <div class="seg"><button id="pm_cash" onclick="setPM('cash')">💵 เงินสด</button><button id="pm_pp" onclick="setPM('promptpay')">📱 PromptPay</button></div>
  <div id="payBody"></div>
  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn pri" onclick="confirmPay()">✔ ยืนยันชำระเงิน</button></div>`);setPM('cash')}
-function setPM(m){payMethod=m;const c=calcCart();$('#pm_cash').classList.toggle('on',m==='cash');$('#pm_pp').classList.toggle('on',m==='promptpay');
- if(m==='cash'){const t=c.total;const quick=[...new Set([t,Math.ceil(t/20)*20,Math.ceil(t/100)*100,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000])].filter(v=>v>=t).slice(0,5);
+function openCheckout(){const c=calcCart();if(!c.items.length)return toast('ตะกร้าว่าง');payCtx={amount:c.total,saleId:null};payModal('ชำระเงิน')}
+function openCollect(id){const s=S.sales.find(x=>x.id===id);if(!s||!isUnpaid(s))return toast('บิลนี้ชำระแล้วหรือถูกยกเลิก','warn');
+ payCtx={amount:s.total,saleId:id};payModal(`💰 รับชำระบิล ${s.id}`,`<p class="mut" style="margin:0;text-align:center">${esc(s.cust?.name||'')} ${esc(s.cust?.phone||'')} • ออกบิล ${dt(s.time)}</p>`)}
+function setPM(m){payMethod=m;const t=payCtx.amount;$('#pm_cash').classList.toggle('on',m==='cash');$('#pm_pp').classList.toggle('on',m==='promptpay');
+ if(m==='cash'){const quick=[...new Set([t,Math.ceil(t/20)*20,Math.ceil(t/100)*100,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000])].filter(v=>v>=t).slice(0,5);
   $('#payBody').innerHTML=`<label>รับเงินมา (บาท)<input id="recv" type="number" inputmode="decimal" class="big-in" value="${t}" oninput="calcChange()" onkeydown="if(event.key==='Enter')confirmPay()"></label>
   <div class="quick">${quick.map(v=>`<button class="btn ghost" onclick="$('#recv').value=${v};calcChange()">${v.toLocaleString('th-TH')}</button>`).join('')}</div><div class="change" id="chg"></div>`;
   calcChange();setTimeout(()=>$('#recv')?.select(),60)}
  else{const id=S.settings.promptpay;if(!id){$('#payBody').innerHTML='<p class="warn-box">ยังไม่ได้ตั้งค่าหมายเลข PromptPay — ไปที่เมนู “ตั้งค่า”</p>';return}
-  $('#payBody').innerHTML=`<div class="ppbox"><div class="pphead">PromptPay</div><div id="ppqr"></div><div class="mut">${esc(S.settings.shopName)}</div><b style="font-size:20px">฿${money(c.total)}</b></div><p class="hint" style="text-align:center">ตรวจสอบยอดเงินเข้าก่อนกดยืนยัน</p>`;
-  try{new QRCode($('#ppqr'),{text:ppPayload(id,c.total),width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('#ppqr').textContent='สร้าง QR ไม่สำเร็จ'}}}
-function calcChange(){const c=calcCart(),ch=r2(num($('#recv').value)-c.total),el=$('#chg');el.className='change'+(ch<0?' neg':'');el.textContent=ch<0?`ยังขาดอีก ฿${money(-ch)}`:`เงินทอน ฿${money(ch)}`}
-function billNo(now){const d=new Date(now);let n=(+localStorage.getItem('tonpos_devseq')||0)+1;localStorage.setItem('tonpos_devseq',n);return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${DEV}${String(n).padStart(4,'0')}`}
-function confirmPay(){const c=calcCart();if(!c.items.length)return;let recv=c.total,change=0;
- if(payMethod==='cash'){recv=num($('#recv').value);if(recv<c.total)return toast('รับเงินไม่พอ','err');change=r2(recv-c.total)}
- else if(!S.settings.promptpay)return toast('ยังไม่ได้ตั้งค่า PromptPay','err');
- const now=Date.now(),id=billNo(now);
- const sale={id,time:now,items:c.items.map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,total:i.total,cost:r2(i.cost*i.qty)})),subtotal:c.subtotal,discount:c.discount,total:c.total,method:payMethod,received:recv,change,dev:DEV};
- sale.cost=r2(sale.items.reduce((a,b)=>a+b.cost,0));
- sale.items.forEach(i=>{const p=getP(i.pid);if(p){p.stock=r2(p.stock-i.qty);addLedger(p,'OUT',-i.qty,'ขาย '+id)}});
- S.sales.push(sale);cart=[];billDisc='';saveCart();save();renderCart();toggleCart(false);filterProducts($('#scan')?.value||'');beep(1600);showReceipt(sale)}
+  $('#payBody').innerHTML=`<div class="ppbox"><div class="pphead">PromptPay</div><div id="ppqr"></div><div class="mut">${esc(S.settings.shopName)}</div><b style="font-size:20px">฿${money(t)}</b></div><p class="hint" style="text-align:center">ตรวจสอบยอดเงินเข้า/สลิปก่อนกดยืนยัน</p>`;
+  try{new QRCode($('#ppqr'),{text:ppPayload(id,t),width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('#ppqr').textContent='สร้าง QR ไม่สำเร็จ'}}}
+function calcChange(){const ch=r2(num($('#recv').value)-payCtx.amount),el=$('#chg');el.className='change'+(ch<0?' neg':'');el.textContent=ch<0?`ยังขาดอีก ฿${money(-ch)}`:`เงินทอน ฿${money(ch)}`}
+function readPay(total){let recv=total,change=0;
+ if(payMethod==='cash'){recv=num($('#recv').value);if(recv<total){toast('รับเงินไม่พอ','err');return null}change=r2(recv-total)}
+ else if(!S.settings.promptpay){toast('ยังไม่ได้ตั้งค่า PromptPay','err');return null}
+ return{method:payMethod,received:recv,change}}
+function confirmPay(){if(payCtx.saleId)return collectPay();const c=calcCart();if(!c.items.length)return;const pay=readPay(c.total);if(!pay)return;
+ const sale=makeSale(c,{status:'paid',...pay});beep(1600);showReceipt(sale)}
+function collectPay(){const s=S.sales.find(x=>x.id===payCtx.saleId);if(!s||!isUnpaid(s)){closeModal();return toast('บิลนี้ชำระแล้วหรือถูกยกเลิก','warn')}
+ const pay=readPay(s.total);if(!pay)return;const now=Date.now();Object.assign(s,pay,{status:'paid',paidAt:now,u:now});
+ save();beep(1600);toast(`รับชำระบิล ${s.id} แล้ว`,'ok');payCtx={amount:0,saleId:null};
+ if(curTab==='pos')renderCart();else if(curTab!=='settings')go(curTab);showReceipt(s)}
 
 /* PromptPay EMVCo */
 function crc16(s){let crc=0xFFFF;for(let i=0;i<s.length;i++){crc^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++){crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xFFFF}}return crc.toString(16).toUpperCase().padStart(4,'0')}
@@ -380,31 +429,46 @@ function ppPayload(id,amount){id=String(id).replace(/\D/g,'');const f=(t,v)=>t+S
  if(id.length>=15){tag='03';val=id}else if(id.length===13){tag='02';val=id}else{tag='01';val=('0000000000000'+id.replace(/^0/,'66')).slice(-13)}
  let p=f('00','01')+f('01',amount?'12':'11')+f('29',f('00','A000000677010111')+f(tag,val))+f('58','TH')+f('53','764');
  if(amount)p+=f('54',Number(amount).toFixed(2));p+='6304';return p+crc16(p)}
+const qrCache={};
+function qrDataURL(text){if(qrCache[text])return qrCache[text];try{const d=document.createElement('div');new QRCode(d,{text,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+ const cv=d.querySelector('canvas');const u=cv?cv.toDataURL('image/png'):(d.querySelector('img')?.src||'');if(u)qrCache[text]=u;return u}catch(e){return ''}}
 
 /* Receipt */
 let rcSale=null;
 const PM={cash:'เงินสด',promptpay:'PromptPay'};
-function receiptHTML(s,size){const st=S.settings;return `<div class="rcpt r${size}">
+function receiptHTML(s,size){const st=S.settings,unpaid=isUnpaid(s),cu=s.cust||{};
+ const title=s.void?'ใบเสร็จ (ยกเลิกแล้ว)':unpaid?'ใบส่งสินค้า / ใบแจ้งยอด':s.cust?'ใบส่งสินค้า / ใบเสร็จรับเงิน':'ใบเสร็จรับเงิน';
+ let qr='';if(unpaid&&st.promptpay){const u=qrDataURL(ppPayload(st.promptpay,s.total));if(u)qr=`<div class="hr"></div><div class="c b">สแกนจ่ายด้วย PromptPay</div><img class="qrimg" src="${u}" alt="PromptPay QR"><div class="c">${esc(st.shopName)}</div><div class="c b">ยอด ฿${money(s.total)}</div><div class="c sm">ชำระแล้วกรุณาส่งสลิปให้ร้าน</div>`}
+ return `<div class="rcpt r${size}">
  <div class="c b lg">${esc(st.shopName)}</div>${st.address?`<div class="c">${esc(st.address)}</div>`:''}${st.phone?`<div class="c">โทร ${esc(st.phone)}</div>`:''}
- <div class="c b" style="margin-top:4px">ใบเสร็จรับเงิน${s.void?' (ยกเลิกแล้ว)':''}</div>
- <div>เลขที่: ${s.id}</div><div>วันที่: ${dt(s.time)}</div><div class="hr"></div>
+ <div class="c b" style="margin-top:4px">${title}</div>
+ <div>เลขที่: ${s.id}</div><div>วันที่: ${dt(s.time)}</div>
+ ${s.cust?`<div class="hr"></div>${cu.name?`<div>ลูกค้า: ${esc(cu.name)}</div>`:''}${cu.phone?`<div>โทร: ${esc(cu.phone)}</div>`:''}${cu.addr?`<div>ส่งที่: ${esc(cu.addr)}</div>`:''}${cu.note?`<div>หมายเหตุ: ${esc(cu.note)}</div>`:''}`:''}
+ <div class="hr"></div>
  ${s.items.map(i=>`<div>${esc(i.name)}</div><div class="rw"><span>&nbsp;&nbsp;${i.qty} x ${money(i.price)}</span><span>${money(i.total)}</span></div>${i.total<r2(i.qty*i.price)?`<div class="rw sm"><span>&nbsp;&nbsp;(ราคาโปร/แพ็ค)</span><span>-${money(i.qty*i.price-i.total)}</span></div>`:''}`).join('')}
  <div class="hr"></div><div class="rw"><span>รวม ${s.items.reduce((a,b)=>a+b.qty,0)} ชิ้น</span><span>${money(s.subtotal)}</span></div>
  ${s.discount?`<div class="rw"><span>ส่วนลด</span><span>-${money(s.discount)}</span></div>`:''}
- <div class="rw b lg"><span>สุทธิ</span><span>${money(s.total)}</span></div>
- <div class="rw"><span>ชำระ (${PM[s.method]||s.method})</span><span>${money(s.received)}</span></div>
- ${s.method==='cash'?`<div class="rw"><span>เงินทอน</span><span>${money(s.change)}</span></div>`:''}
+ ${s.fee?`<div class="rw"><span>ค่าส่ง</span><span>${money(s.fee)}</span></div>`:''}
+ <div class="rw b lg"><span>${unpaid?'ยอดที่ต้องชำระ':'สุทธิ'}</span><span>${money(s.total)}</span></div>
+ ${unpaid?`<div class="unpaidmark">*** ยังไม่ชำระเงิน ***</div>${qr}`
+  :s.void?'':`<div class="rw"><span>ชำระ (${PM[s.method]||s.method})</span><span>${money(s.received)}</span></div>${s.method==='cash'?`<div class="rw"><span>เงินทอน</span><span>${money(s.change)}</span></div>`:''}${s.paidAt?`<div class="rw sm"><span>ชำระเมื่อ</span><span>${dt(s.paidAt)}</span></div>`:''}`}
  <div class="hr"></div><div class="c">${esc(st.footer)}</div></div>`}
-function receiptText(s){const st=S.settings;const L=[st.shopName,`ใบเสร็จ #${s.id}`,dt(s.time),'------------------------'];
+function receiptText(s){const st=S.settings,unpaid=isUnpaid(s),cu=s.cust||{};const L=[st.shopName,`${unpaid?'ใบแจ้งยอด':'ใบเสร็จ'} #${s.id}`,dt(s.time)];
+ if(s.cust){if(cu.name)L.push('ลูกค้า: '+cu.name);if(cu.phone)L.push('โทร: '+cu.phone);if(cu.addr)L.push('ส่งที่: '+cu.addr);if(cu.note)L.push('หมายเหตุ: '+cu.note)}
+ L.push('------------------------');
  s.items.forEach(i=>L.push(`${i.name}\n  ${i.qty} x ${money(i.price)} = ${money(i.total)}`));
- L.push('------------------------',`รวม ${money(s.subtotal)}`);if(s.discount)L.push(`ส่วนลด -${money(s.discount)}`);
- L.push(`สุทธิ ${money(s.total)} บาท`,`ชำระ: ${PM[s.method]||s.method}`);if(s.method==='cash')L.push(`รับ ${money(s.received)} ทอน ${money(s.change)}`);L.push(st.footer);return L.join('\n')}
-function showReceipt(s){rcSale=s;const size=S.settings.receiptSize||'58';
- modal(`<h3>🧾 ใบเสร็จ ${s.id}</h3><div class="seg">${['58','80','A5','A4'].map(z=>`<button class="${z===size?'on':''}" onclick="S.settings.receiptSize='${z}';showReceipt(rcSale)">${z.length===2?z+'mm':z}</button>`).join('')}</div>
+ L.push('------------------------',`รวม ${money(s.subtotal)}`);if(s.discount)L.push(`ส่วนลด -${money(s.discount)}`);if(s.fee)L.push(`ค่าส่ง ${money(s.fee)}`);
+ if(unpaid){L.push(`ยอดที่ต้องชำระ ${money(s.total)} บาท`,'*** ยังไม่ชำระเงิน ***');if(st.promptpay)L.push(`โอนผ่าน PromptPay: ${st.promptpay} (${st.shopName})`)}
+ else{L.push(`สุทธิ ${money(s.total)} บาท`,`ชำระ: ${PM[s.method]||s.method}`);if(s.method==='cash')L.push(`รับ ${money(s.received)} ทอน ${money(s.change)}`)}
+ L.push(st.footer);return L.join('\n')}
+function showReceipt(s){if(!s)return;rcSale=s;const size=S.settings.receiptSize||'58',unpaid=isUnpaid(s);
+ modal(`<h3>${unpaid?'🚚 บิลส่ง (รอชำระ)':'🧾 ใบเสร็จ'} ${s.id}</h3><div class="seg">${['58','80','A5','A4'].map(z=>`<button class="${z===size?'on':''}" onclick="S.settings.receiptSize='${z}';showReceipt(rcSale)">${z.length===2?z+'mm':z}</button>`).join('')}</div>
  <div class="rprev"><div id="rcptPrev">${receiptHTML(s,size)}</div></div>
- <div class="mfoot"><button class="btn ghost" onclick="copyReceipt()">📋 คัดลอก</button><button class="btn ghost" onclick="pngReceipt()">🖼 PNG</button><button class="btn" onclick="printReceipt()">🖨 พิมพ์</button><button class="btn pri" onclick="closeModal()">เสร็จ / บิลใหม่</button></div>`,true)}
+ ${unpaid?'<p class="hint">💡 กด “PNG” เพื่อส่งรูปบิลพร้อม QR ให้ลูกค้าทางแชท หรือพิมพ์แนบไปกับของ</p>':''}
+ <div class="mfoot"><button class="btn ghost" onclick="copyReceipt()">📋 คัดลอก</button><button class="btn ghost" onclick="pngReceipt()">🖼 PNG</button><button class="btn" onclick="printReceipt()">🖨 พิมพ์</button>
+ ${unpaid?`<button class="btn green" onclick="openCollect('${s.id}')">💰 รับชำระ</button><button class="btn pri" onclick="closeModal()">ปิด</button>`:'<button class="btn pri" onclick="closeModal()">เสร็จ / บิลใหม่</button>'}</div>`,true)}
 function printHTML(html,size){const pa=$('#printArea');pa.innerHTML=html;renderBarcodes(pa);
- $('#pageStyle').textContent=size==='A4'?'@page{size:A4;margin:10mm}':size==='A5'?'@page{size:A5;margin:8mm}':'@page{margin:0}';setTimeout(()=>window.print(),150)}
+ $('#pageStyle').textContent=size==='A4'?'@page{size:A4;margin:10mm}':size==='A5'?'@page{size:A5;margin:8mm}':'@page{margin:0}';setTimeout(()=>window.print(),200)}
 function printReceipt(){printHTML(receiptHTML(rcSale,S.settings.receiptSize||'58'),S.settings.receiptSize||'58')}
 function pngReceipt(){const el=$('#rcptPrev .rcpt');if(!window.html2canvas)return toast('โหลดตัวสร้างรูปไม่สำเร็จ','err');
  html2canvas(el,{scale:2,backgroundColor:'#fff'}).then(cv=>cv.toBlob(b=>{const name=rcSale.id+'.png';const f=new File([b],name,{type:'image/png'});
@@ -428,7 +492,7 @@ let stockQ='',editQuick=false;
 function viewStock(){const val=S.products.reduce((a,p)=>a+Math.max(p.stock,0)*(p.cost||0),0);const low=S.products.filter(p=>p.stock<=5).length;
  return `<div class="toolbar"><input id="sq" placeholder="🔍 ค้นหา ชื่อ / บาร์โค้ด / รหัส" value="${esc(stockQ)}" oninput="stockQ=this.value;renderStockList()">
  <button class="btn pri" onclick="openProductForm()">＋ เพิ่มสินค้า</button><button class="btn" onclick="openReceive()">📥 รับของเข้า</button><button class="btn ghost" onclick="openCamera('stock')">📷 สแกน</button></div>
- <div class="kpis">${kpi('รายการสินค้า',S.products.length)}${kpi('มูลค่าสต๊อก (ทุน)','฿'+money(val))}${kpi('ใกล้หมด (≤5)',low,low?'':'')}</div>
+ <div class="kpis">${kpi('รายการสินค้า',S.products.length)}${kpi('มูลค่าสต๊อก (ทุน)','฿'+money(val))}${kpi('ใกล้หมด (≤5)',low)}</div>
  <div class="card tblwrap"><table class="rt resp"><thead><tr><th>รหัส</th><th>สินค้า</th><th>บาร์โค้ด</th><th class="r">ทุน/หน่วย</th><th class="r">ราคาขาย</th><th>แพ็ค / โปร</th><th class="r">คงเหลือ</th><th></th></tr></thead><tbody id="stockBody"></tbody></table></div>`}
 function renderStockList(){const el=$('#stockBody');if(!el)return;const q=stockQ.trim().toLowerCase();
  let list=S.products.filter(p=>!q||p.name.toLowerCase().includes(q)||(p.barcode||'').includes(q)||(p.packBarcode||'').includes(q)||p.id.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'th'));
@@ -511,7 +575,7 @@ function printKeycard(pid){const p=getP(pid);const n=Math.max(0,Math.floor(num($
 const DENOMS=[1000,500,100,50,20,10,5,2,1];let cashDate=today();
 function getDay(k){if(!S.cash.days[k]){const prev=Object.keys(S.cash.days).filter(x=>x<k&&S.cash.days[x].carry!=null).sort().pop();S.cash.days[k]={float:prev?S.cash.days[prev].carry:0,reserve:'',carry:null,count:{},u:0}}return S.cash.days[k]}
 function setDay(f,v){const d=getDay(cashDate);d[f]=v;d.u=Date.now();save()}
-function cashSum(k){const d=getDay(k);const ss=S.sales.filter(s=>!s.void&&dkey(s.time)===k);const sm=(a,f)=>r2(a.reduce((x,y)=>x+f(y),0));
+function cashSum(k){const d=getDay(k);const ss=S.sales.filter(s=>isPaid(s)&&dkey(payT(s))===k);const sm=(a,f)=>r2(a.reduce((x,y)=>x+f(y),0));
  const cashS=sm(ss.filter(s=>s.method==='cash'),s=>s.total),ppS=sm(ss.filter(s=>s.method==='promptpay'),s=>s.total);
  const logs=S.cash.log.filter(l=>l.date===k);const cin=sm(logs.filter(l=>l.type==='IN'),l=>l.amount),cout=sm(logs.filter(l=>l.type==='OUT'),l=>l.amount);
  return{d,cashS,ppS,cin,cout,logs,expected:r2(num(d.float)+cashS+cin-cout)}}
@@ -548,12 +612,15 @@ function repRange(){const D=(y,m,d)=>new Date(y,m-1,d).getTime();const p=s=>s.sp
  else if(rep.mode==='custom'){const [y,m,d]=p(rep.from),[y2,m2,d2]=p(rep.to);a=D(y,m,d);b=D(y2,m2,d2+1)}
  else{const [y,m]=p(rep.month);if(rep.mode==='h1'){a=D(y,m,1);b=D(y,m,16)}else if(rep.mode==='h2'){a=D(y,m,16);b=D(y,m+1,1)}else{a=D(y,m,1);b=D(y,m+1,1)}}
  return[a,b]}
-function viewReport(){const [a,b]=repRange();const inR=s=>s.time>=a&&s.time<b;const sales=S.sales.filter(s=>!s.void&&inR(s));const sm=f=>r2(sales.reduce((x,s)=>x+f(s),0));
- const gross=sm(s=>s.subtotal),disc=sm(s=>s.discount),net=sm(s=>s.total),cost=sm(s=>s.cost),profit=r2(net-cost);
+function statusTag(s){return s.void?'<span class="st void">ยกเลิก</span>':isUnpaid(s)?'<span class="st unpaid">ค้างชำระ</span>':`<span class="st paid">${PM[s.method]||s.method}</span>`}
+function viewReport(){const [a,b]=repRange();const inR=t=>t>=a&&t<b;
+ const sales=S.sales.filter(s=>isPaid(s)&&inR(payT(s)));const sm=f=>r2(sales.reduce((x,s)=>x+f(s),0));
+ const gross=sm(s=>s.subtotal),disc=sm(s=>s.discount),fee=sm(s=>s.fee||0),net=sm(s=>s.total),cost=sm(s=>s.cost),profit=r2(net-cost);
  const cash=sm(s=>s.method==='cash'?s.total:0),pp=sm(s=>s.method==='promptpay'?s.total:0);
+ const up=unpaidList(),upT=r2(up.reduce((x,s)=>x+s.total,0));
  const top={};sales.forEach(s=>s.items.forEach(i=>{const t=top[i.pid]||(top[i.pid]={name:i.name,qty:0,sales:0,cost:0});t.qty+=i.qty;t.sales+=i.total;t.cost+=i.cost}));
  const topArr=Object.values(top).sort((x,y)=>y.sales-x.sales).slice(0,20);
- const bills=S.sales.filter(inR).slice().reverse();const led=S.ledger.filter(inR).slice().reverse();
+ const bills=S.sales.filter(s=>inR(s.time)||(s.paidAt&&inR(s.paidAt))).slice().reverse();const led=S.ledger.filter(e=>inR(e.time)).slice().reverse();
  const sel=(v,t)=>`<option value="${v}" ${rep.mode===v?'selected':''}>${t}</option>`;
  return `<div class="card"><div class="toolbar" style="margin:0">
  <select onchange="rep.mode=this.value;go('report')" style="width:auto">${sel('today','วันนี้')}${sel('date','เลือกวันที่')}${sel('h1','ครึ่งเดือนแรก (1–15)')}${sel('h2','ครึ่งเดือนหลัง (16–สิ้นเดือน)')}${sel('month','รายเดือน')}${sel('custom','กำหนดช่วงเอง')}</select>
@@ -561,20 +628,22 @@ function viewReport(){const [a,b]=repRange();const inR=s=>s.time>=a&&s.time<b;co
  ${['h1','h2','month'].includes(rep.mode)?`<input type="month" value="${rep.month}" onchange="rep.month=this.value;go('report')" style="width:auto">`:''}
  ${rep.mode==='custom'?`<input type="date" value="${rep.from}" onchange="rep.from=this.value;go('report')" style="width:auto"> ถึง <input type="date" value="${rep.to}" onchange="rep.to=this.value;go('report')" style="width:auto">`:''}
  <span class="mut">${new Date(a).toLocaleDateString('th-TH')} – ${new Date(b-1).toLocaleDateString('th-TH')}</span></div></div>
- <div class="kpis">${kpi('จำนวนบิล',sales.length)}${kpi('ยอดขาย (ก่อนส่วนลด)','฿'+money(gross))}${kpi('ส่วนลด','฿'+money(disc))}${kpi('ยอดขายสุทธิ','฿'+money(net),'hl')}${kpi('ต้นทุน','฿'+money(cost))}${kpi('กำไรสุทธิ','฿'+money(profit)+(net?` <small>(${(profit/net*100).toFixed(1)}%)</small>`:''))}</div>
- <div class="kpis">${kpi('💵 เงินสด','฿'+money(cash))}${kpi('📱 PromptPay','฿'+money(pp))}</div>
+ <div class="kpis">${kpi('จำนวนบิล (ชำระแล้ว)',sales.length)}${kpi('ยอดขาย (ก่อนส่วนลด)','฿'+money(gross))}${kpi('ส่วนลด','฿'+money(disc))}${fee?kpi('ค่าส่ง','฿'+money(fee)):''}${kpi('ยอดขายสุทธิ','฿'+money(net),'hl')}${kpi('ต้นทุน','฿'+money(cost))}${kpi('กำไรสุทธิ','฿'+money(profit)+(net?` <small>(${(profit/net*100).toFixed(1)}%)</small>`:''))}</div>
+ <div class="kpis">${kpi('💵 เงินสด','฿'+money(cash))}${kpi('📱 PromptPay','฿'+money(pp))}${kpi('💳 ค้างชำระ (ทั้งหมด) — แตะเพื่อดู',`${up.length} บิล • ฿${money(upT)}`,up.length?'warn':'',"showUnpaid()")}</div>
  <div class="card"><div class="btns" style="margin:0"><button class="btn" onclick="exportSales('bill')">⬇ CSV สรุปรายบิล</button><button class="btn" onclick="exportSales('line')">⬇ CSV รายการสินค้า</button><button class="btn" onclick="exportLedger()">⬇ CSV Stock Ledger</button></div></div>
  <div class="two"><div class="card tblwrap"><h3>🏆 สินค้าขายดี</h3><table class="rt resp"><thead><tr><th>สินค้า</th><th class="r">จำนวน</th><th class="r">ยอดขาย</th><th class="r">กำไร</th></tr></thead><tbody>
  ${topArr.length?topArr.map(t=>`<tr><td data-label="สินค้า">${esc(t.name)}</td><td data-label="จำนวน" class="r">${t.qty}</td><td data-label="ยอดขาย" class="r">${money(t.sales)}</td><td data-label="กำไร" class="r">${money(t.sales-t.cost)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">ไม่มีข้อมูล</td></tr>'}</tbody></table></div>
- <div class="card tblwrap"><h3>🧾 รายการบิล (${bills.length})</h3><table class="rt resp"><thead><tr><th>เลขที่</th><th>เวลา</th><th>ชำระ</th><th class="r">สุทธิ</th><th></th></tr></thead><tbody>
- ${bills.length?bills.slice(0,300).map(s=>`<tr style="${s.void?'opacity:.5;text-decoration:line-through':''}"><td data-label="เลขที่">${s.id}</td><td data-label="เวลา">${dt(s.time)}</td><td data-label="ชำระ">${PM[s.method]||s.method}</td><td data-label="สุทธิ" class="r">${money(s.total)}</td><td class="act"><div class="acts"><button class="btn sm ghost" onclick="showReceipt(S.sales.find(x=>x.id==='${s.id}'))">ดู</button>${s.void?'':`<button class="btn sm ghost red" onclick="voidSale('${s.id}')">ยกเลิก</button>`}</div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">ไม่มีบิล</td></tr>'}</tbody></table></div></div>
+ <div class="card tblwrap"><h3>🧾 รายการบิล (${bills.length})</h3><table class="rt resp"><thead><tr><th>เลขที่</th><th>เวลา</th><th>สถานะ</th><th class="r">ยอด</th><th></th></tr></thead><tbody>
+ ${bills.length?bills.slice(0,300).map(s=>`<tr style="${s.void?'opacity:.5;text-decoration:line-through':''}"><td data-label="เลขที่">${s.id}${s.cust?`<br><small>🚚 ${esc(s.cust.name||'ไม่ระบุชื่อ')}</small>`:''}</td><td data-label="เวลา">${dt(s.time)}</td><td data-label="สถานะ">${statusTag(s)}</td><td data-label="ยอด" class="r">${money(s.total)}</td>
+ <td class="act"><div class="acts"><button class="btn sm ghost" onclick="showReceipt(S.sales.find(x=>x.id==='${s.id}'))">ดู</button>${isUnpaid(s)?`<button class="btn sm green" onclick="openCollect('${s.id}')">รับชำระ</button>`:''}${s.void?'':`<button class="btn sm ghost red" onclick="voidSale('${s.id}')">ยกเลิก</button>`}</div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">ไม่มีบิล</td></tr>'}</tbody></table></div></div>
  <div class="card tblwrap"><h3>📒 Stock Ledger (ประวัติเข้า-ออก)</h3><table class="rt resp"><thead><tr><th>เวลา</th><th>สินค้า</th><th>ประเภท</th><th class="r">จำนวน</th><th class="r">คงเหลือ</th><th>อ้างอิง</th></tr></thead><tbody>
  ${led.length?led.slice(0,300).map(e=>`<tr><td data-label="เวลา">${dt(e.time)}</td><td data-label="สินค้า">${esc(e.name)}</td><td data-label="ประเภท">${{IN:'รับเข้า',OUT:'ขายออก',ADJ:'ปรับยอด'}[e.type]||e.type}</td><td data-label="จำนวน" class="r ${e.qty<0?'red-t':'grn-t'}">${e.qty>0?'+':''}${e.qty}</td><td data-label="คงเหลือ" class="r">${e.balance}</td><td data-label="อ้างอิง"><small>${esc(e.ref)}</small></td></tr>`).join(''):'<tr><td colspan="6" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table>${led.length>300?'<p class="hint">แสดง 300 รายการล่าสุด — ดาวน์โหลด CSV เพื่อดูทั้งหมด</p>':''}</div>`}
-function voidSale(id){const s=S.sales.find(x=>x.id===id);if(!s||s.void)return;if(!confirm(`ยกเลิกบิล ${id}?\nระบบจะคืนสต๊อกสินค้าในบิลนี้`))return;
- s.void=true;s.items.forEach(i=>{const p=getP(i.pid);if(p){p.stock=r2(p.stock+i.qty);addLedger(p,'IN',i.qty,'ยกเลิกบิล '+id)}});save();closeModal();go('report');toast('ยกเลิกบิลแล้ว','ok')}
-function exportSales(kind){const [a,b]=repRange();const ss=S.sales.filter(s=>!s.void&&s.time>=a&&s.time<b);const tag=dkey(a)+'_'+dkey(b-1);
- if(kind==='bill')dlCSV(`sales-bills_${tag}.csv`,[['เลขที่บิล','วันเวลา','วิธีชำระ','ยอดก่อนส่วนลด','ส่วนลด','ยอดสุทธิ','ต้นทุน','กำไร','รับเงิน','ทอน'],...ss.map(s=>[s.id,dt(s.time),PM[s.method]||s.method,s.subtotal,s.discount,s.total,s.cost,r2(s.total-s.cost),s.received,s.change])]);
- else dlCSV(`sales-items_${tag}.csv`,[['เลขที่บิล','วันเวลา','รหัส','สินค้า','จำนวน','ราคา/หน่วย','ยอดรายการ','ต้นทุนรายการ'],...ss.flatMap(s=>s.items.map(i=>[s.id,dt(s.time),i.pid,i.name,i.qty,i.price,i.total,i.cost]))])}
+function voidSale(id){const s=S.sales.find(x=>x.id===id);if(!s||s.void)return;if(!confirm(`ยกเลิกบิล ${id}${isUnpaid(s)?' (ค้างชำระ)':''}?\nระบบจะคืนสต๊อกสินค้าในบิลนี้`))return;
+ s.void=true;s.u=Date.now();s.items.forEach(i=>{const p=getP(i.pid);if(p){p.stock=r2(p.stock+i.qty);addLedger(p,'IN',i.qty,'ยกเลิกบิล '+id)}});save();closeModal();
+ if(curTab==='pos'){renderCart();filterProducts($('#scan')?.value||'')}else go(curTab);toast('ยกเลิกบิลแล้ว','ok')}
+function exportSales(kind){const [a,b]=repRange();const ss=S.sales.filter(s=>isPaid(s)&&payT(s)>=a&&payT(s)<b);const tag=dkey(a)+'_'+dkey(b-1);
+ if(kind==='bill')dlCSV(`sales-bills_${tag}.csv`,[['เลขที่บิล','วันเวลาออกบิล','วันเวลาชำระ','ลูกค้า','วิธีชำระ','ยอดก่อนส่วนลด','ส่วนลด','ค่าส่ง','ยอดสุทธิ','ต้นทุน','กำไร','รับเงิน','ทอน'],...ss.map(s=>[s.id,dt(s.time),dt(payT(s)),s.cust?.name||'',PM[s.method]||s.method,s.subtotal,s.discount,s.fee||0,s.total,s.cost,r2(s.total-s.cost),s.received,s.change])]);
+ else dlCSV(`sales-items_${tag}.csv`,[['เลขที่บิล','วันเวลาชำระ','รหัส','สินค้า','จำนวน','ราคา/หน่วย','ยอดรายการ','ต้นทุนรายการ'],...ss.flatMap(s=>s.items.map(i=>[s.id,dt(payT(s)),i.pid,i.name,i.qty,i.price,i.total,i.cost]))])}
 function exportLedger(){const [a,b]=repRange();dlCSV(`stock-ledger_${dkey(a)}_${dkey(b-1)}.csv`,[['วันเวลา','รหัส','สินค้า','ประเภท','จำนวน','คงเหลือ','อ้างอิง'],...S.ledger.filter(e=>e.time>=a&&e.time<b).map(e=>[dt(e.time),e.pid,e.name,e.type,e.qty,e.balance,e.ref])])}
 
 /* ================= Settings ================= */
